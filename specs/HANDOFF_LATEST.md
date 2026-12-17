@@ -10,8 +10,9 @@ All **0.1.0 epics e01–e07 are done** and green offline + live:
 - live proofs passed: storyboard still on cruisah, one MiniMax H3 shot + ffprobe clip gate,
   vision judge parsed verdict from the DeepSeek 1214 lane, **MiniMax Music 3 live music smoke**
   (after installing the models on cruisah 2026-12-17), and the **live vision chain smoke**
-- **next step**: full live end-to-end run of `movies/tiny-robot-mars` reached music + real-media
-  assemble; **s03 QA failed under draft** (1 take) — see the decision below.
+- **next step**: full live end-to-end run of `movies/tiny-robot-mars` is **done** —
+  `final/tiny-robot-mars.mp4` 31.5 s (30 s shots + 1.5 s title card), 4 shots, music + s04
+  dialogue, ffprobe gate passed.
 
 ## Where the work stands
 
@@ -64,20 +65,16 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
 
 ## Next steps (priority order)
 
-1. **Decision needed — s03 QA fail under draft.** Full e2e run state in `movies/tiny-robot-mars`:
+1. **Release 0.1.0 checks** — all epics e01–e07 done; full live e2e run of `movies/tiny-robot-mars`
+   completed 2026-12-17:
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
    - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
-   - storyboard: 4 stills rendered + contact sheet
-   - shoot --qa: s01, s02, s04 done + QA passed (DeepSeek 1214, take 1); **s03** clip rendered
-     (trimmed to 7.0 s, probe passed) but vision judge returned `fail` (clip shows Pip rolling with
-     the trowel, no dust storm / carrying the sprout back). Draft quality_mode = 1 take, so
-     `status: qa_failed` and full assemble refuses ("unfinished shots: s03").
-   - music: 30 s bed rendered (`audio/music.wav`), dialogue provenance ready for s04
-   - assemble --allow-partial: s01+s02+s04 + title card = 24.5 s, ffprobe gate passed
-     (1280x704, h264 + aac)
-   Human decision: switch the example movie brief to `deliverable.quality_mode: polished` and
-   re-render s03 with bounded retries (up to 3 takes, seeds 1236/2236/3236, ~12 min/take), or
-   accept the clip as-is. Recommended: polished re-render for s03 only.
+   - storyboard: 4 stills + contact sheet
+   - shoot --qa (polished for the movie workspace copy): s01, s02, s04 passed take 1; **s03**
+     take 1 (seed 1236) QA fail, take 2 (seed 2236) QA pass on DeepSeek 1214
+   - music: 30 s bed + dialogue provenance for s04 (`shots/s04/dialogue.wav` at 24.5 s offset)
+   - assemble: `final/tiny-robot-mars.mp4` 31.5 s = 30 s shots + 1.5 s title card, h264 1280x704
+     24 fps + aac, ffprobe gate passed, `allow_partial: false`, 4 shots s01–s04
 2. Known gap: the `status` CLI verb in AGENTS.md step 11 is not implemented in 0.1.0 (no story
    claims it; `python -m minimax_movies` lists interview/brief/sources/plan/doctor/storyboard/
    shoot/music/assemble).
