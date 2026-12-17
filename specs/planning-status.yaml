@@ -1,0 +1,37 @@
+project: minimax-movies
+release: 0.1.0
+phase: plan
+updated: 2026-12-16
+checklist:
+  survey-context:
+    status: done
+    evidence: greenfield project on Y:/minimax-movies; existing neighbours mapped (comfyui-studio, comfyui-toolbox, jix-lan); live workers probed
+  map-codebase:
+    status: done
+    evidence: greenfield - specs/tech-architecture/tech-stack.md authored from live probes instead of a code scan
+  scope-work:
+    status: done
+    evidence: specs/product/SCOPE_LATEST.yaml (12 in-scope mapped to stories, 10 out-of-scope with reasons, including web UI deferred post-1.0)
+  research-first:
+    status: done
+    evidence: >-
+      live object_info on cruisah (0.49.0, 1322 nodes, MiniMax H3 + Music 3 node schemas read),
+      vision lanes probed (local DeepSeek 1214 on :8000, local Qwen4, jix-omen Ollama),
+      local tooling verified (Python 3.14.6, ffmpeg 8.1.2, pytest 9.1.1, PyYAML)
+  elaborate-spec:
+    status: done
+    evidence: specs/product/VISION_LATEST.yaml + docs/INTERVIEW_PLAYBOOK.md + docs/MOVIE_LOOP.md
+  plan-release:
+    status: done
+    evidence: specs/release-plan.yaml (7 epics, WSJF scored 9.0..4.5, release gate listed)
+  slice-tasks:
+    status: done
+    evidence: 12 stories across specs/epics/e01..e07 with epic.yaml + story spec (includes e01s03 source intake)
+  plan-work:
+    status: done
+    evidence: every story has a countable spec and a -tasks.yaml with runnable fail-closed verify commands
+  define-success:
+    status: done
+    evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
+blocked_by: []
+next_action: kickoff-branch feat/e01s01-interview-engine then develop-tdd on e01s01

@@ -1,0 +1,504 @@
+# minimax-movies — Interview question bank
+#
+# The single source of truth for what the studio asks the user before a movie is rendered.
+# Every slot maps 1:1 to a dotted key in movies/<slug>/brief.yaml (see
+# specs/templates/brief.template.yaml). The `why` field names the render stage that consumes it,
+# so a question is only ever asked because the pipeline needs it.
+version: 1
+updated: 2026-12-16
+
+ask_rules:
+  batch_size: 3
+  required_first: true
+  always_propose_default: true
+  echo_defaults_on_confirm: true
+  never_guess_silently: true
+  derived_default_prefix: "derive:"
+  stop_condition: >
+    No unanswered required slot with ask_when truthy remains, and the user has confirmed the echoed
+    creative contract in plain words.
+  confirmation_gate:
+    key: confirmation.confirmed_by_user
+    question: "Here is the creative contract: <echo>. Shall I lock this brief and build the shot plan?"
+    requirement: "A plain yes from the user. Any change re-runs the affected section before locking."
+  source_material:
+    accept_anytime: true
+    accepts: [local file path, http(s) URL]
+    roles_written_to: "brief.sources[] and movies/<slug>/sources/manifest.json"
+    rule: >
+      A user-supplied file or link is recorded against its slot (look.reference_files,
+      characters[].reference_files, characters[].voice_sample, words.narration.voice_sample,
+      sound.music.reference_audio). Before confirmation, sources intake copies local files or
+      downloads URLs into movies/<slug>/sources/ with sha256 and a role. An unresolved source
+      (missing file, unreachable URL, unsupported type) is listed in the echo and blocks the brief
+      gate until the user fixes it or explicitly drops it. Renders read only the ingested local
+      copy, never a remote URL.
+    anchor_proposal: >
+      When a character has reference image(s) and few or no appearance anchors, propose anchors by
+      asking the vision judge chain (local DeepSeek 1214 first, local Qwen4, jix-omen as fallback)
+      to describe the fixed visual details, show the proposal to the user, and record what the user
+      confirms as source: user / source: derived-from-reference.
+
+sections:
+  - id: story
+    title: Story and intent
+    pitch: What the movie is, in the user's own words.
+    slots:
+      - id: movie.logline
+        key: movie.logline
+        label: Logline
+        question: "Describe the movie in a sentence or two, in your own words. This is the seed the interview builds on."
+        why: "Seed for every derived default and the first line of the plan; never overwritten by the agent."
+        required: true
+        type: text
+        default: null
+        source: user_seed
+
+      - id: movie.title
+        key: movie.title
+        label: Title
+        question: "What should it be called? Say `auto` and I will derive one from your idea."
+        why: "Title card in assembly, movie slug, final cut file name."
+        required: true
+        type: string
+        default: "derive:title-from-logline"
+
+      - id: story.genre
+        key: story.genre
+        label: Genre
+        question: "What genre is this? For example: gentle sci-fi fable, cozy fantasy, noir thriller, silent comedy."
+        why: "Style and music defaults, and prompt wording."
+        required: true
+        type: string
+        default: "derive:genre-from-logline"
+        choices: [gentle sci-fi fable, cozy fantasy, noir thriller, silent comedy, epic adventure, horror, documentary-style]
+
+      - id: story.tone
+        key: story.tone
+        label: Tone
+        question: "What tone should it have? Three or four adjectives are perfect."
+        why: "Lighting, music mood, and performance direction in prompts."
+        required: true
+        type: string
+        default: "derive:tone-from-logline"
+
+      - id: story.beats.beginning
+        key: story.beats.beginning
+        label: Opening beat
+        question: "What happens at the start? One sentence or paragraph."
+        why: "First shots of the plan; sets up the opening still prompt."
+        required: true
+        type: text
+        default: "derive:opening-from-logline"
+
+      - id: story.beats.middle
+        key: story.beats.middle
+        label: Middle beat
+        question: "What happens in the middle, and what goes wrong or changes?"
+        why: "Middle shots of the plan; the turn that carries the runtime."
+        required: true
+        type: text
+        default: "derive:middle-from-logline"
+
+      - id: story.beats.ending
+        key: story.beats.ending
+        label: Ending beat
+        question: "How does it end? The final image you want the viewer left with."
+        why: "Final shots; determines the closing still and music resolution."
+        required: true
+        type: text
+        default: "derive:closing-from-logline"
+
+      - id: story.audience
+        key: story.audience
+        label: Audience
+        question: "Who is it for? For example: general audience, children, film-festival short."
+        why: "Content bounds and defaults for pacing and dialogue."
+        required: false
+        type: string
+        default: "general audience"
+
+  - id: format
+    title: Format and runtime
+    pitch: The shape of the film. Defaults fit MiniMax H3 on the 12 GB cruisah worker.
+    slots:
+      - id: format.aspect_ratio
+        key: format.aspect_ratio
+        label: Aspect ratio
+        question: "What aspect ratio? 16:9 widescreen, 9:16 vertical, 1:1 square, or 2.39:1 scope."
+        why: "Every still and MiniMax H3 render graph; assembly normalizes to it."
+        required: true
+        type: choice
+        choices: ["16:9", "9:16", "1:1", "2.39:1"]
+        default: "16:9"
+
+      - id: format.resolution
+        key: format.resolution
+        label: Resolution
+        question: "What render resolution? Options are 1280x720, 1024x576, 720x1280, 768x768."
+        why: "MiniMaxH3ImageToVideo width/height and the still generator."
+        required: true
+        type: choice
+        choices: ["1280x720", "1024x576", "720x1280", "768x768"]
+        default: "1280x720"
+
+      - id: format.fps
+        key: format.fps
+        label: Frame rate
+        question: "Frame rate? 24 is the film default; 30 for a smoother clip."
+        why: "Frame count = duration x fps in the H3 graph and ffmpeg assembly."
+        required: false
+        type: int
+        default: 24
+
+      - id: format.target_runtime_seconds
+        key: format.target_runtime_seconds
+        label: Target runtime
+        question: "How long should the finished movie be, in seconds? A single scene is often 10-30 s; a short film 60-180 s."
+        why: "Shot count and durations in the plan; ffprobe duration gate at assembly."
+        required: true
+        type: int
+        default: 30
+        range: [5, 600]
+
+      - id: format.tempo
+        key: format.tempo
+        label: Tempo
+        question: "How should it pace? For example: slow cinematic 5-8 second shots, or quick 3 second cuts."
+        why: "Planner splits the runtime into shots; max_shot_seconds bounds each render."
+        required: false
+        type: string
+        default: "cinematic, 5-8 seconds per shot"
+
+  - id: look
+    title: Look and world
+    pitch: What the camera sees. These become the still and motion prompt style prefixes.
+    slots:
+      - id: look.style
+        key: look.style
+        label: Visual style
+        question: "What does it look like? Name a visual style or medium: painterly 2.5D animation, stop-motion, 35mm film, cel animation."
+        why: "Style prefix injected into every still prompt and H3 motion prompt."
+        required: true
+        type: text
+        default: "derive:style-from-genre"
+
+      - id: look.references
+        key: look.references
+        label: Visual references
+        question: "Any films, illustrators or images whose look you want to borrow? Up to three names, or `none`."
+        why: "Adds concrete texture and lighting language to prompts."
+        required: false
+        type: list
+        default: []
+
+      - id: look.reference_files
+        key: look.reference_files
+        label: Reference files or links
+        question: "Paste any local file paths or http(s) links to mood-board or style images you want the look to follow. Say `none` to skip."
+        why: "Ingested into movies/<slug>/sources/ and used as image conditioning for stills and reference-to-video shots when the worker supports it; also described by the vision judge to tighten style wording."
+        required: false
+        type: list
+        default: []
+        accept: [local path, http(s) url]
+
+      - id: look.palette
+        key: look.palette
+        label: Palette
+        question: "Colour palette? For example: rust reds and dusty ochre with one green accent."
+        why: "Still prompt colour language and title card colours."
+        required: false
+        type: string
+        default: "derive:palette-from-style"
+
+      - id: look.lighting
+        key: look.lighting
+        label: Lighting
+        question: "Lighting mood? For example: low golden-hour sun with long shadows, or cold moonlight."
+        why: "Still prompt lighting clause; affects motion prompt consistency."
+        required: false
+        type: string
+        default: "derive:lighting-from-tone"
+
+      - id: look.setting
+        key: look.setting
+        label: Setting
+        question: "Where and when does it take place?"
+        why: "World description shared by every shot prompt."
+        required: true
+        type: string
+        default: "derive:setting-from-logline"
+
+      - id: look.camera_language
+        key: look.camera_language
+        label: Camera language
+        question: "How should the camera behave? Locked-off frames, slow push-ins, handheld drift, sweeping crane..."
+        why: "Motion text per shot and the H3 prompt's camera clause."
+        required: false
+        type: string
+        default: "locked-off frames with slow push-ins and gentle handheld drift"
+
+  - id: characters
+    title: Characters
+    pitch: Who is on screen, and the anchors that keep them the same from shot to shot.
+    slots:
+      - id: characters
+        key: characters
+        label: Characters
+        question: "Who are the characters? For each: a name, their role (protagonist, companion, narrator...) and one sentence about them."
+        why: "Reference-to-video routing and per-shot character references."
+        required: true
+        type: object_list
+        item_fields: [name, role, description]
+        default: "derive:characters-from-logline"
+
+      - id: characters[].appearance_anchors
+        key: characters[].appearance_anchors
+        label: Appearance anchors
+        question: "For {character}: list three or four fixed visual details that must never change (build, wardrobe, colours, distinguishing features). If you gave a reference image, say `propose` and I will draft anchors from it for you to confirm."
+        why: "Reference sheet and the anchor list copied into every still and motion prompt for that character."
+        required: true
+        type: list
+        per_item_of: characters
+        default: "derive:anchors-from-character-description-or-reference-image"
+
+      - id: characters[].reference_files
+        key: characters[].reference_files
+        label: Character reference files or links
+        question: "For {character}: paste local file paths or http(s) links to images of them (face, full body, wardrobe). Say `none` if you have none."
+        why: "Ingested into movies/<slug>/sources/; used to propose appearance anchors (vision judge) and as reference-image conditioning for reference-to-video shots."
+        required: false
+        type: list
+        per_item_of: characters
+        default: []
+        accept: [local path, http(s) url]
+
+      - id: characters[].voice_sample
+        key: characters[].voice_sample
+        label: Voice sample
+        question: "For {character}: paste a local audio file path or http(s) link of a voice you want them to sound like, or say `none`."
+        why: "Ingested into movies/<slug>/sources/; passed as a voice reference to the dialogue/TTS path when the worker supports voice cloning, otherwise kept as a casting note."
+        required: false
+        type: string
+        per_item_of: characters
+        default: null
+        accept: [local path, http(s) url]
+
+  - id: words
+    title: Words
+    pitch: What is said aloud or shown on screen. Empty is a valid answer.
+    slots:
+      - id: words.dialogue
+        key: words.dialogue
+        label: Dialogue
+        question: "Any spoken lines? For each: speaker, the exact line, and roughly when it happens. Say `none` for a silent film."
+        why: "Dialogue audio per shot (words.dialogue -> shots/<id>/dialogue.wav) and lip-sync hints."
+        required: false
+        type: object_list
+        item_fields: [speaker, line, shot_hint]
+        default: []
+
+      - id: words.narration
+        key: words.narration
+        label: Narration
+        question: "Is there a narrator? If yes: which language, what kind of voice, any lines you already know, and optionally a local audio file path or link to a voice sample."
+        why: "Narration track and subtitle timing; voice_sample is ingested into movies/<slug>/sources/ for narration casting."
+        required: false
+        type: object
+        item_fields: [enabled, voice, language, lines, voice_sample]
+        default: null
+        accept: [local path, http(s) url]
+
+      - id: words.on_screen_text
+        key: words.on_screen_text
+        label: On-screen text
+        question: "Any text on screen besides the title? (dates, place names, captions). Say `none` if not."
+        why: "Title card and subtitle assembly."
+        required: false
+        type: list
+        default: []
+
+  - id: sound
+    title: Sound and music
+    pitch: The music bed and ambience rendered with MiniMax Music 3 and the H3 audio latent.
+    slots:
+      - id: sound.music.enabled
+        key: sound.music.enabled
+        label: Music
+        question: "Do you want a music bed under the movie?"
+        why: "Whether a MiniMax Music 3 generation runs and whether assembly requires an audio stream."
+        required: true
+        type: bool
+        default: true
+
+      - id: sound.music.genre
+        key: sound.music.genre
+        label: Music genre
+        question: "What kind of music? For example: ambient chamber folk, synthwave, orchestral swell, solo piano."
+        why: "MiniMaxMusic3TextEncode caption."
+        required: true
+        type: string
+        ask_when: "sound.music.enabled"
+        default: "derive:music-genre-from-tone"
+
+      - id: sound.music.mood
+        key: sound.music.mood
+        label: Music mood
+        question: "What should the music feel like, and how should it change from start to end?"
+        why: "MiniMaxMusic3TextEncode caption mood clause and duration arc."
+        required: true
+        type: string
+        ask_when: "sound.music.enabled"
+        default: "derive:music-mood-from-tone"
+
+      - id: sound.music.instrumental
+        key: sound.music.instrumental
+        label: Instrumental
+        question: "Instrumental only, or a song with vocals?"
+        why: "Whether lyrics are requested for MiniMax Music 3."
+        required: false
+        type: bool
+        ask_when: "sound.music.enabled"
+        default: true
+
+      - id: sound.music.lyrics
+        key: sound.music.lyrics
+        label: Lyrics
+        question: "Paste the lyrics, or say `auto` and we will draft a short chorus from the logline."
+        why: "MiniMaxMusic3TextEncode lyrics field."
+        required: false
+        type: text
+        ask_when: "sound.music.enabled and not sound.music.instrumental"
+        default: null
+
+      - id: sound.music.duration_seconds
+        key: sound.music.duration_seconds
+        label: Music duration
+        question: "How long should the music bed be? Default matches the target runtime."
+        why: "MiniMaxMusic3TextEncode max_duration and assembly trimming."
+        required: false
+        type: int
+        ask_when: "sound.music.enabled"
+        default: "derive:format.target_runtime_seconds"
+
+      - id: sound.ambience
+        key: sound.ambience
+        label: Ambience
+        question: "What background sound places us in the world?"
+        why: "Ambience layer/foley text in H3 audio prompts and the plan's audio section."
+        required: false
+        type: string
+        default: "derive:ambience-from-setting"
+
+      - id: sound.music.reference_audio
+        key: sound.music.reference_audio
+        label: Music reference audio
+        question: "Optional: paste a local audio file path or http(s) link of music whose feel you want the score to follow, or say `none`."
+        why: "Ingested into movies/<slug>/sources/ and passed as a musical reference note/caption for MiniMax Music 3 when present."
+        required: false
+        type: string
+        ask_when: "sound.music.enabled"
+        default: null
+        accept: [local path, http(s) url]
+
+      - id: sound.sfx
+        key: sound.sfx
+        label: Sound effects
+        question: "Any specific sound effects that should land on a moment? One per line, or `none`."
+        why: "Shot audio cues in the plan."
+        required: false
+        type: list
+        default: []
+
+  - id: deliverable
+    title: Deliverable
+    pitch: What finished artifact the user wants back and how hard the pipeline should polish it.
+    slots:
+      - id: deliverable.kind
+        key: deliverable.kind
+        label: Kind
+        question: "What are we delivering: a short film, a trailer, one scene, or an animatic?"
+        why: "Plan shape (beat coverage, shot count) and music pacing."
+        required: true
+        type: choice
+        choices: [short_film, trailer, scene, animatic]
+        default: "short_film"
+
+      - id: deliverable.title_cards
+        key: deliverable.title_cards
+        label: Title cards
+        question: "Should the cut open with a title card?"
+        why: "Assembly prepends a generated title card from movie.title and look.palette."
+        required: false
+        type: bool
+        default: true
+
+      - id: deliverable.credits
+        key: deliverable.credits
+        label: Credits
+        question: "End credits card?"
+        why: "Assembly appends a credits card when true."
+        required: false
+        type: bool
+        default: false
+
+      - id: deliverable.subtitles
+        key: deliverable.subtitles
+        label: Subtitles
+        question: "Burn in or ship subtitles for dialogue and narration?"
+        why: "Assembly creates an .srt and/or burns them in."
+        required: false
+        type: bool
+        default: false
+
+      - id: deliverable.quality_mode
+        key: deliverable.quality_mode
+        label: Quality mode
+        question: "Draft or polished? Draft renders one take per shot; polished runs per-shot QA and up to three retries with new seeds."
+        why: "Retry budget in the QA stage (draft=1, polished=3)."
+        required: true
+        type: choice
+        choices: [draft, polished]
+        default: "draft"
+
+      - id: deliverable.max_shots
+        key: deliverable.max_shots
+        label: Maximum shots
+        question: "Cap the number of shots? Leave blank and the planner picks from runtime and tempo."
+        why: "Bounds render time on the 12 GB worker."
+        required: false
+        type: int
+        default: "derive:runtime-over-shot-length"
+
+  - id: render
+    title: Render settings
+    pitch: Engine-level knobs that stay visible to the user because they change reproducibility and cost.
+    slots:
+      - id: render.engine
+        key: render.engine
+        label: Video engine
+        question: "Animate the storyboard stills directly (image-to-video), or anchor characters with reference images (reference-to-video)?"
+        why: "Chooses MiniMaxH3ImageToVideo or MiniMaxH3ReferenceToVideo in the shot graph."
+        required: true
+        type: choice
+        choices: [minimax-h3-image-to-video, minimax-h3-reference-to-video]
+        default: "minimax-h3-image-to-video"
+
+      - id: render.seed
+        key: render.seed
+        label: Seed
+        question: "Seed for reproducibility? Default 1234; every shot derives its seed from this base plus its order."
+        why: "MiniMax H3 sampler seed and the deterministic plan digest."
+        required: false
+        type: int
+        default: 1234
+
+      - id: render.max_shot_seconds
+        key: render.max_shot_seconds
+        label: Maximum shot length
+        question: "Longest single shot in seconds? Longer beats are split into more shots. Default is 8 s for the cruisah worker."
+        why: "MiniMax H3 context-window length limit and VRAM safety on the 12 GB worker."
+        required: false
+        type: int
+        default: 8
+        range: [2, 15]

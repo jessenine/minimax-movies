@@ -1,0 +1,47 @@
+story: e01s01
+story_id: e01s01
+epic: e01
+title: Interview engine and brief contract
+status: failing
+spec: e01s01-interview-engine.md
+tasks:
+  - id: t01
+    title: Load and validate the question bank
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/interview/question_bank.py loads specs/product/INTERVIEW_QUESTION_BANK.yaml,
+      validates slot ids/keys/why/required/type, rejects duplicates, preserves section order, and
+      evaluates ask_when against a brief (sound.music.enabled, sound.music.instrumental and boolean
+      negations supported).
+    verify: python -m pytest tests/interview/test_question_bank.py
+
+  - id: t02
+    title: Brief schema, dotted access and gap report
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/brief.py defines schema_version 1, dotted get/set for nested keys
+      (characters[].appearance_anchors included), rejects unknown keys, reports every missing
+      required slot by dotted key, and returns the canonical digest (sha256 of sorted YAML).
+    verify: python -m pytest tests/interview/test_brief.py
+
+  - id: t03
+    title: Interview CLI next/answer/summary
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/cli.py routes interview next/answer/summary and brief check.
+      next returns at most 3 questions (required first, defaults shown); answer writes the value
+      with provenance; summary prints the contract echo with defaulted slots labelled; brief check
+      exits 1 with the gap list when the brief is incomplete or unconfirmed.
+    verify: python -m pytest tests/interview/test_interview_cli.py
+
+  - id: t04
+    title: Example brief passes the gate
+    status: failing
+    risk: P2
+    detail: >
+      examples/briefs/tiny-robot.yaml validates against the bank and template: every required slot
+      set, confirmation.confirmed_by_user true, confirmed_at present.
+    verify: python -m minimax_movies brief check examples/briefs/tiny-robot.yaml

@@ -1,0 +1,25 @@
+epic: e04
+title: Keyframe storyboard stills
+status: planned
+release: "0.1.0"
+wsjf: 6.5
+wsjf_breakdown:
+  business_value: 8
+  time_criticality: 7
+  risk_reduction: 6
+  job_size: 5
+goal: >
+  Render one approved keyframe still per shot from the plan, prompt-built from the look and the
+  character anchors, resumable per shot, with a contact sheet the user approves before the
+  expensive MiniMax H3 motion renders begin.
+stories:
+  - id: e04s01
+    title: Storyboard stills from the plan
+    status: backlog
+    spec: e04s01-keyframe-stills.md
+    tasks: e04s01-tasks.yaml
+    verify: "python -m pytest tests/storyboard/test_still_prompt.py tests/storyboard/test_storyboard_run.py tests/storyboard/test_contact_sheet.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - a failed still download fails the run naming the shot

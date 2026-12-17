@@ -1,0 +1,91 @@
+# minimax-movies — brief schema (v1)
+# Copy to movies/<slug>/brief.yaml and fill every key. Dotted keys in this file are the same keys
+# the interview question bank (specs/product/INTERVIEW_QUESTION_BANK.yaml) writes.
+schema_version: 1
+
+movie:
+  slug: lowercase-kebab-from-title        # folder name under movies/
+  title: "The Title"
+  logline: "The user's own description, verbatim. Never rewritten by the agent."
+
+format:
+  aspect_ratio: "16:9"                    # 16:9 | 9:16 | 1:1 | 2.39:1
+  resolution: "1280x720"                  # 1280x720 | 1024x576 | 720x1280 | 768x768
+  fps: 24
+  target_runtime_seconds: 30              # 5..600
+  tempo: "cinematic, 5-8 seconds per shot"
+
+story:
+  genre: "gentle sci-fi fable"
+  tone: "warm, melancholy, hopeful"
+  audience: "general audience"
+  beats:
+    beginning: "What happens at the start."
+    middle: "What happens in the middle and what changes."
+    ending: "How it ends / the final image."
+
+look:
+  style: "painterly 2.5D animation, soft brush texture"
+  references: []                          # up to three films/illustrators/images, or []
+  reference_files: []                     # local paths or http(s) links to style/mood images; ingested into sources/
+  palette: "rust reds and dusty ochre, one green accent"
+  lighting: "low golden-hour sun, long shadows"
+  setting: "where and when"
+  camera_language: "locked-off frames with slow push-ins"
+
+characters: []                            # list; each item:
+#  - name: "Pip"
+#    role: "protagonist"
+#    description: "a palm-sized garden robot with one squeaky wheel"
+#    appearance_anchors: ["chipped cream-white shell", "single round amber eye lens"]
+#    reference_files: ["C:/Users/shade/pics/pip.png", "https://example.com/pip-full-body.png"]
+#    voice: "soft, curious, speaks in three-word sentences"
+#    voice_sample: "C:/Users/shade/audio/pip-voice.wav"   # local path or http(s) link
+
+words:
+  dialogue: []                            # [{speaker, line, shot_hint}]
+  narration: null                         # or {enabled: true, voice: "...", language: "...", lines: [...], voice_sample: "path-or-url"}
+  on_screen_text: []                      # ["three years later", ...]
+
+sound:
+  music:
+    enabled: true
+    genre: "ambient chamber folk"
+    mood: "wistful, then quietly triumphant"
+    instrumental: true
+    lyrics: null                          # required when instrumental: false
+    duration_seconds: 30                  # defaults to format.target_runtime_seconds
+    reference_audio: null                 # local path or http(s) link to reference music
+  ambience: "thin wind, ticking glass"
+  sfx: []
+
+# Filled by `python -m minimax_movies sources ingest <movie-dir>` — copies files / downloads links
+# into movies/<slug>/sources/ and records sha256, kind, role, character and status. An unresolved
+# source blocks the brief gate until fixed or explicitly dropped.
+# sources:
+#   - id: src-001
+#     role: character_ref
+#     character: "Pip"
+#     origin: "C:/Users/shade/pics/pip.png"
+#     local: "sources/src-001-pip.png"
+#     kind: image
+#     sha256: "..."
+#     status: ingested
+
+deliverable:
+  kind: "short_film"                      # short_film | trailer | scene | animatic
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: "draft"                   # draft | polished
+  max_shots: 4
+
+render:
+  engine: "minimax-h3-image-to-video"     # minimax-h3-image-to-video | minimax-h3-reference-to-video
+  seed: 1234
+  max_shot_seconds: 8                     # 2..15 (cruisah 12 GB default 8)
+
+confirmation:
+  confirmed_by_user: false                # set true ONLY after the echo is agreed in plain words
+  confirmed_at: null                      # ISO date when confirmed
+  answered_by_default: []                 # dotted keys accepted at the proposed default

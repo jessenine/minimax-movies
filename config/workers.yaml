@@ -1,0 +1,121 @@
+# Render workers for the minimax-movies pipeline.
+# Facts measured 2026-12-16 from this box (Skadoosh).
+version: 1
+updated: 2026-12-16
+
+worker_policy:
+  # 0.1.0 never fails because the overflow worker is asleep.
+  primary: cruisah
+  overflow: jix-omen
+  overflow_required_for_release: false
+  overflow_queue_depth: 2
+
+workers:
+  cruisah:
+    role: primary
+    kind: comfyui
+    url: http://cruisah.localdomain:8188
+    lan_ip: 192.168.1.189
+    enabled: true
+    required_for_release: true
+    gpu: NVIDIA GeForce RTX 3060
+    vram_gb: 12
+    comfyui_version_probed: "0.49.0"
+    templates_version_probed: "0.11.139"
+    node_count_probed: 1322
+    video_engine: minimax-h3
+    engines:
+      - minimax-h3-image-to-video
+      - minimax-h3-reference-to-video
+    required_nodes:
+      - MiniMaxH3ImageToVideo
+      - MiniMaxH3ReferenceToVideo
+      - MiniMaxH3ContextWindows
+      - MiniMaxH3ImageConditioning
+      - MiniMaxH3AddGuide
+      - MiniMaxH3SigmaShift
+      - EmptyMiniMaxH3LatentAV
+      - MiniMaxMusic3TextEncode
+      - EmptyMiniMaxMusic3LatentAudio
+    probes:
+      - {name: system_stats, path: /system_stats}
+      - {name: object_info, path: /object_info}
+      - {name: queue, path: /queue}
+    notes: >
+      ComfyUI 0.49.0 is a systemd unit on cruisah and survives reboot. 12 GB VRAM means long
+      sequences must use MiniMaxH3ContextWindows and shot lengths are capped by the planner (default 8 s).
+
+  jix-omen:
+    role: overflow
+    kind: comfyui
+    url: http://192.168.1.215:8188
+    lan_ip: 192.168.1.215
+    enabled: true
+    required_for_release: false
+    notes: >
+      Windows 11 desktop that sleeps ~00:30-06:30 (scheduled tasks JixWakeMorning / JixSleepNight;
+      wake with the jix-wol procedure if needed). On 2026-12-16 the ComfyUI port :8188 did not answer;
+      only the Ollama vision endpoint was live. Overflow work must never change prompts or seeds,
+      and a sleeping jix-omen is a warning, not a failure. jix-omen is the LAST-resort vision judge
+      (the local DeepSeek 1214 and Qwen4 lanes come first).
+    vision:
+      kind: ollama
+      url: http://192.168.1.215:11434
+      model: qwen2.5vl:7b
+      probe: /api/tags
+      live_probed: true
+    probes:
+      - {name: vision_tags, path: /api/tags}
+      - {name: comfy_system_stats, path: /system_stats}
+
+render_defaults:
+  width: 1280
+  height: 720
+  fps: 24
+  max_shot_seconds: 8
+  poll_interval_seconds: 2
+  job_timeout_seconds: 1800
+  retry_on_worker_error: 1
+
+vision_qa:
+  # Judge chain, tried in order. First parseable verdict wins; the backend name is recorded.
+  # Both local lanes are live-probed 2026-12-16 and cap images at 4 per request.
+  backends:
+    - name: local-deepseek-1214
+      kind: openai-compatible
+      url: http://192.168.1.200:8000/v1
+      model: DeepSeek-V4.1-Flash-1214-EXL3-Spark-TP2
+      max_images_per_request: 4
+      reasoning_lane: true
+      min_max_tokens: 1500
+      timeout_seconds: 180
+      live_probed: true
+      notes: >
+        Primary vision judge ("local deepseek 1214"). vLLM lane, 1M context, served id includes
+        SPARK-TP2. Launched with --limit-mm-per-prompt image:4, so send at most 4 images per request
+        or the request is rejected HTTP 400. Reasoning model: give max_tokens >= 1500 and read content,
+        never the reasoning field.
+    - name: local-qwen4
+      kind: openai-compatible
+      url: http://192.168.1.251:8888/v1
+      model: Qwen4-35B-A3B
+      max_images_per_request: 4
+      reasoning_lane: true
+      min_max_tokens: 1500
+      timeout_seconds: 180
+      live_probed: true
+      notes: >
+        Alternate local vision judge ("local qwen4"). /v1/models reports vision: true, 512k context,
+        max_images_per_request 4. Use only when the DeepSeek 1214 lane is down or returns no verdict.
+    - name: jix-omen-ollama
+      kind: ollama
+      url: http://192.168.1.215:11434
+      model: qwen2.5vl:7b
+      max_images_per_request: 4
+      timeout_seconds: 180
+      live_probed: true
+      notes: >
+        Last-resort fallback. Ollama keeps the 6.7 GB model resident with keep_alive; first request
+        after idle reloads it. Box sleeps ~00:30-06:30.
+  verdict_format: "JSON object: {\"verdict\": \"pass\"|\"fail\", \"reason\": \"...\"}"
+  frames_per_contact_sheet: 5

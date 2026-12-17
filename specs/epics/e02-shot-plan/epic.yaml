@@ -1,0 +1,25 @@
+epic: e02
+title: Brief-to-shot plan compiler
+status: planned
+release: "0.1.0"
+wsjf: 8.0
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 8
+  risk_reduction: 7
+  job_size: 5
+goal: >
+  Compile a confirmed brief into a deterministic plan.yaml and a readable plan.md storyboard
+  script, so every shot is a standalone render instruction (prompt, motion, camera, references,
+  dialogue, music cue, engine, size, fps, seed) that the user can review before any pixels exist.
+stories:
+  - id: e02s01
+    title: Deterministic shot plan and storyboard script
+    status: backlog
+    spec: e02s01-plan-compiler.md
+    tasks: e02s01-tasks.yaml
+    verify: "python -m pytest tests/plan/test_compiler.py tests/plan/test_determinism.py tests/plan/test_plan_cli.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - the example brief compiles to a plan whose durations match the target runtime

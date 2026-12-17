@@ -1,0 +1,31 @@
+epic: e05
+title: MiniMax H3 shot render and QA
+status: planned
+release: "0.1.0"
+wsjf: 6.0
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 8
+  risk_reduction: 8
+  job_size: 9
+goal: >
+  Animate each storyboard still into a shot clip with MiniMax H3 image-to-video on cruisah,
+  resumable per shot, probed against the plan with ffprobe, judged by a vision model, and retried
+  within a bounded budget.
+stories:
+  - id: e05s01
+    title: MiniMax H3 image-to-video shot render
+    status: backlog
+    spec: e05s01-image-to-video-shot.md
+    tasks: e05s01-tasks.yaml
+    verify: "python -m pytest tests/shoot/test_h3_graph.py tests/shoot/test_shoot_run.py tests/shoot/test_clip_probe.py"
+  - id: e05s02
+    title: Shot QA and bounded retry
+    status: backlog
+    spec: e05s02-shot-qa-retry.md
+    tasks: e05s02-tasks.yaml
+    verify: "python -m pytest tests/qa/test_contact_sheet.py tests/qa/test_vision_judge.py tests/qa/test_retry_policy.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - a live one-shot render on cruisah passes ffprobe and the vision judge

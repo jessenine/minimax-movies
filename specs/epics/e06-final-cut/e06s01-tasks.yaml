@@ -1,0 +1,47 @@
+story: e06s01
+story_id: e06s01
+epic: e06
+title: Concatenate shots and mux audio into the final cut
+status: failing
+spec: e06s01-final-cut-assembly.md
+tasks:
+  - id: t01
+    title: Normalize and concatenate shots in plan order
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/assemble/cut.py normalizes each clip to the plan width/height/fps with
+      ffmpeg and concatenates them in plan order, refusing unfinished shots unless --allow-partial;
+      ffmpeg arguments are argument lists, never shell strings.
+    verify: python -m pytest tests/assemble/test_concat.py
+
+  - id: t02
+    title: Title and credits cards plus manifest
+    status: failing
+    risk: P2
+    detail: >
+      assemble/title_card.py makes a title card from movie.title and look.palette when
+      deliverable.title_cards is true (about 1.5 s, recorded) and a credits card when
+      deliverable.credits is true; final/manifest.json records cards, ffmpeg args, shot list and
+      output sha256.
+    verify: python -m pytest tests/assemble/test_title_card.py
+
+  - id: t03
+    title: Audio mux and required-audio failure
+    status: failing
+    risk: P1
+    detail: >
+      Audio from audio/music.wav (and dialogue tracks) is muxed into the cut, trimmed/faded to the
+      cut length; missing required audio fails with the file name unless --no-music is explicit;
+      deliverable.subtitles writes final/<slug>.srt in shot order.
+    verify: python -m pytest tests/assemble/test_audio_mux.py
+
+  - id: t04
+    title: ffprobe final-cut gate
+    status: failing
+    risk: P1
+    detail: >
+      The assembled file is probed with ffprobe: container mp4, video stream present, audio stream
+      when required, duration within 0.5 s of plan total plus recorded card durations; mismatch
+      fails naming expected and actual.
+    verify: python -m pytest tests/assemble/test_final_probe.py

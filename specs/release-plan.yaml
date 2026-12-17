@@ -1,0 +1,111 @@
+release:
+  version: 0.1.0
+  codename: "First Reel"
+  target_date: 2027-01-15
+  theme: >
+    From a described idea to a playable cut. A sentence becomes a confirmed brief through an
+    adaptive interview, the brief compiles to a deterministic shot plan, cruisah's MiniMax H3
+    animates the approved storyboard stills, MiniMax Music 3 provides the bed, and ffmpeg assembles
+    a final mp4 proven by ffprobe. jix-omen helps with overflow stills and last-resort vision QA
+    when the local vision lanes are down.
+updated: 2026-12-16
+# Post-1.0 (explicitly deferred by the owner): documents the web UI scope in specs/product/ROADMAP.md
+after_1_0:
+  - web UI: interview form with source upload, storyboard review, production board, cut viewer
+release_gate:
+  - a described movie idea interviews to a brief that passes the brief gate, with every defaulted slot labelled
+  - the confirmed brief compiles byte-identically to a plan whose shot durations meet the target runtime
+  - doctor --live reports cruisah ComfyUI version, GPU VRAM and every required MiniMax H3/Music node present
+  - a MiniMax H3 image-to-video shot renders on cruisah and passes the ffprobe clip gate
+  - the assembled final/<slug>.mp4 plays with the planned duration and carries audio when the brief requires it
+  - a sleeping jix-omen or unavailable vision backend degrades to a warning or the next backend, never a false pass
+epics:
+  - id: e01
+    title: Movie interview and brief
+    file: epics/e01-movie-interview/epic.yaml
+    capsule_dir: epics/e01-movie-interview
+    wsjf: 9.0
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 9
+      risk_reduction: 8
+      job_size: 5
+    stories:
+      - e01s01
+      - e01s02
+      - e01s03
+  - id: e02
+    title: Brief-to-shot plan compiler
+    file: epics/e02-shot-plan/epic.yaml
+    capsule_dir: epics/e02-shot-plan
+    wsjf: 8.0
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 8
+      risk_reduction: 7
+      job_size: 5
+    stories:
+      - e02s01
+  - id: e03
+    title: ComfyUI worker client and capability probe
+    file: epics/e03-comfyui-worker/epic.yaml
+    capsule_dir: epics/e03-comfyui-worker
+    wsjf: 7.5
+    wsjf_breakdown:
+      business_value: 8
+      time_criticality: 9
+      risk_reduction: 9
+      job_size: 5
+    stories:
+      - e03s01
+      - e03s02
+  - id: e04
+    title: Keyframe storyboard stills
+    file: epics/e04-storyboard/epic.yaml
+    capsule_dir: epics/e04-storyboard
+    wsjf: 6.5
+    wsjf_breakdown:
+      business_value: 8
+      time_criticality: 7
+      risk_reduction: 6
+      job_size: 5
+    stories:
+      - e04s01
+  - id: e05
+    title: MiniMax H3 shot render and QA
+    file: epics/e05-minimax-h3-shots/epic.yaml
+    capsule_dir: epics/e05-minimax-h3-shots
+    wsjf: 6.0
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 8
+      risk_reduction: 8
+      job_size: 9
+    stories:
+      - e05s01
+      - e05s02
+  - id: e06
+    title: Sound and final cut assembly
+    file: epics/e06-final-cut/epic.yaml
+    capsule_dir: epics/e06-final-cut
+    wsjf: 5.5
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 7
+      risk_reduction: 6
+      job_size: 6
+    stories:
+      - e06s01
+      - e06s02
+  - id: e07
+    title: jix-omen overflow worker and vision fallback
+    file: epics/e07-overflow-worker/epic.yaml
+    capsule_dir: epics/e07-overflow-worker
+    wsjf: 4.5
+    wsjf_breakdown:
+      business_value: 6
+      time_criticality: 5
+      risk_reduction: 7
+      job_size: 4
+    stories:
+      - e07s01

@@ -1,0 +1,46 @@
+story: e07s01
+story_id: e07s01
+epic: e07
+title: Overflow routing and vision backend fallback
+status: failing
+spec: e07s01-overflow-and-vision-fallback.md
+tasks:
+  - id: t01
+    title: Vision backend config and probes
+    status: failing
+    risk: P2
+    detail: >
+      config/workers.yaml vision_qa.backends carries local-deepseek-1214, local-qwen4 and
+      jix-omen-ollama with url, model, max_images_per_request, timeout and kind; a loader validates
+      the chain and doctor probes each backend, reporting unreachable ones as warnings.
+    verify: python -m pytest tests/worker/test_vision_backends.py
+
+  - id: t02
+    title: Overflow router policy
+    status: failing
+    risk: P2
+    detail: >
+      src/minimax_movies/comfy/router.py exposes route(job_kind, primary_queue_depth,
+      jix_omen_reachable): keyframe stills overflow to jix-omen only when reachable and the cruisah
+      queue depth exceeds worker_policy.overflow_queue_depth; H3 video and music jobs never
+      overflow; the chosen worker is returned for the manifest.
+    verify: python -m pytest tests/worker/test_router.py
+
+  - id: t03
+    title: Vision backend fallthrough chain
+    status: failing
+    risk: P2
+    detail: >
+      The vision judge walks the configured backend chain in order, recording each attempt; a
+      parseable verdict stops the walk and records the backend; errors or unparseable replies move
+      on; all failing raises QaUnavailable with the attempted backends.
+    verify: python -m pytest tests/qa/test_vision_backend.py
+
+  - id: t04
+    title: Live vision chain smoke
+    status: failing
+    risk: P2
+    detail: >
+      A -m live test runs the chain against a real contact sheet and asserts a parsed verdict and a
+      recorded backend name, with DeepSeek 1214 or Qwen4 expected to answer first.
+    verify: python -m pytest -m live tests/live/test_vision_chain.py

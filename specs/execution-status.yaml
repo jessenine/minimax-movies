@@ -1,0 +1,74 @@
+release: 0.1.0
+updated: 2026-12-16
+active_epic: null
+active_story: null
+epics:
+  e01: backlog
+  e02: backlog
+  e03: backlog
+  e04: backlog
+  e05: backlog
+  e06: backlog
+  e07: backlog
+stories:
+  e01s01:
+    status: backlog
+    epic: e01
+    title: Interview engine and brief contract
+  e01s02:
+    status: backlog
+    epic: e01
+    title: Interview playbook and example brief
+  e01s03:
+    status: backlog
+    epic: e01
+    title: Source material intake from files and links
+  e02s01:
+    status: backlog
+    epic: e02
+    title: Deterministic shot plan and storyboard script
+  e03s01:
+    status: backlog
+    epic: e03
+    title: ComfyUI worker client and config
+  e03s02:
+    status: backlog
+    epic: e03
+    title: Live capability probe and doctor command
+  e04s01:
+    status: backlog
+    epic: e04
+    title: Storyboard stills from the plan
+  e05s01:
+    status: backlog
+    epic: e05
+    title: MiniMax H3 image-to-video shot render
+  e05s02:
+    status: backlog
+    epic: e05
+    title: Shot QA and bounded retry
+  e06s01:
+    status: backlog
+    epic: e06
+    title: Concatenate shots and mux audio into the final cut
+  e06s02:
+    status: backlog
+    epic: e06
+    title: Music bed and dialogue audio
+  e07s01:
+    status: backlog
+    epic: e07
+    title: Overflow routing and vision backend fallback
+development_status:
+  e01s01: backlog
+  e01s02: backlog
+  e01s03: backlog
+  e02s01: backlog
+  e03s01: backlog
+  e03s02: backlog
+  e04s01: backlog
+  e05s01: backlog
+  e05s02: backlog
+  e06s01: backlog
+  e06s02: backlog
+  e07s01: backlog

@@ -1,0 +1,29 @@
+feature_name: minimax-movies
+created: 2026-12-16
+owner: project owner
+decisions_already_taken:
+  - keep a bigpowers project at Y:/minimax-movies so the studio is specified, validated and resumable like every other Y: project
+  - ComfyUI on cruisah is the render backend (192.168.1.189 / cruisah.localdomain, port 8188)
+  - jix-omen is used when other workers are needed (overflow stills; last-resort vision judge)
+  - vision QA prefers local DeepSeek 1214 (http://192.168.1.200:8000/v1, DeepSeek-V4.1-Flash-1214-EXL3-Spark-TP2) then local Qwen4 (http://192.168.1.251:8888/v1, Qwen4-35B-A3B)
+  - local MiniMax H3 native nodes on cruisah, no paid cloud video nodes
+  - interview-before-render: the user's description is interviewed into a confirmed brief
+  - user can supply source files/links (style and character images, voice samples, reference music); intake copies/downloads them into movies/<slug>/sources/ before confirmation
+  - the project will have a web UI, but the owner said it is fine to delay it until after 1.0 (specs/product/ROADMAP.md)
+  - Python CLI + PyYAML + pytest + ffmpeg; no Node/npm build; media under movies/<slug>/ (gitignored)
+constraints:
+  - 12 GB VRAM on cruisah -> MiniMaxH3ContextWindows + shot length cap (render.max_shot_seconds default 8)
+  - vision lanes reject >4 images per request; reasoning lanes need max_tokens >= 1500 and content-only parsing
+  - jix-omen sleeps ~00:30-06:30; never required for a release gate
+  - "Y: SMB share: bigpowers init EPERMs, scripts/ is copied and refreshed with sync-scripts.sh"
+  - no secrets in repo; no media committed; nothing new at the Y: root
+out_of_scope_seeds:
+  - browser ComfyUI graph editor
+  - web studio UI in 0.1.0 (deferred until after 1.0 per owner)
+  - model training / LoRA
+  - paid cloud video nodes
+  - multi-user scheduler
+  - publishing / distribution
+open_questions_for_build:
+  - exact image-generation node graph for storyboard stills (read from cruisah object_info at e04s01)
+  - how MiniMax H3 returns native audio for dialogue shots (read at e05s01)

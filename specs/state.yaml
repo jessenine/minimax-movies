@@ -1,0 +1,52 @@
+project: minimax-movies
+release: 0.1.0
+active_flow: planning
+phase: plan
+updated: 2026-12-16
+decisions:
+  - id: D-01
+    decision: Python 3.11+ CLI package (stdlib HTTP + PyYAML + pytest + ffmpeg), not a Node app
+    ref: specs/adr/ADR-0001-python-cli-stack.md
+  - id: D-02
+    decision: ComfyUI on cruisah (ComfyUI 0.49.0, RTX 3060 12 GB) is the primary render backend
+    ref: specs/adr/ADR-0002-comfyui-cruisah-backend.md
+  - id: D-03
+    decision: Local MiniMax H3 native nodes are the video engine, MiniMax Music 3 the music engine; no cloud video nodes
+    ref: specs/adr/ADR-0003-minimax-h3-video-engine.md
+  - id: D-04
+    decision: Interview first; the confirmed brief.yaml is the render contract and nothing renders before confirmation
+    ref: specs/adr/ADR-0004-interview-first-brief-contract.md
+  - id: D-05
+    decision: jix-omen is the overflow still worker; never on the critical path of a release gate
+    ref: specs/adr/ADR-0005-jix-omen-overflow-worker.md
+  - id: D-06
+    decision: Movies live in movies/<slug>/ (gitignored); ffmpeg assembles and ffprobe gates the cut
+    ref: specs/adr/ADR-0006-movie-workspace-and-ffmpeg-assembly.md
+  - id: D-07
+    decision: Vision QA judges on local DeepSeek 1214 first, local Qwen4 second, jix-omen Ollama last
+    ref: specs/adr/ADR-0007-vision-judge-lanes.md
+  - id: D-08
+    decision: User-supplied files and links (style/character images, voice samples, reference music) are ingested into movies/<slug>/sources/ before confirmation; renders read only the local copy
+    ref: specs/adr/ADR-0008-source-material-intake.md
+workspace_facts:
+  - Repo lives at Y:/minimax-movies on the Y: SMB share; bigpowers init EPERMs so scripts/ is copied and refreshed with sync-scripts.sh.
+  - Skadoosh (this box) has Python 3.14.6, pytest 9.1.1, PyYAML, ffmpeg/ffprobe 8.1.2.
+  - cruisah ComfyUI 0.49.0 at http://cruisah.localdomain:8188 (LAN 192.168.1.189) probed live 2026-12-16 - 1322 nodes, RTX 3060 12 GB, templates 0.11.139, MiniMax H3 + Music 3 nodes registered.
+  - jix-omen (192.168.1.215) Ollama :11434 serves qwen2.5vl:7b; its ComfyUI :8188 did not answer 2026-12-16; desktop sleeps ~00:30-06:30; SSH from Skadoosh denied.
+  - Local DeepSeek 1214 vision lane at http://192.168.1.200:8000/v1 (model DeepSeek-V4.1-Flash-1214-EXL3-Spark-TP2, 1M ctx, max 4 images/request, reasoning needs max_tokens>=1500); old :8888 lane refused connections.
+  - Local Qwen4 vision lane at http://192.168.1.251:8888/v1 (Qwen4-35B-A3B, vision true, max 4 images/request).
+  - specs/execution-status.yaml is the sole source of truth for story status.
+  - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
+handoff:
+  done:
+    - project scaffold, bigpowers scripts copied, validate/spec gates wired
+    - planning spine - vision, scope, question bank (with source file/link slots), tech stack, 8 ADRs, 7 epics / 12 stories with tasks and verify commands
+    - interview playbook + movie loop docs + filled example brief + post-1.0 roadmap (web UI)
+  next: >-
+    build e01s01 (interview engine and brief contract) with develop-tdd on branch
+    feat/e01s01-interview-engine; then run the interview flow on a real idea
+  blockers: none
+  notes: >-
+    src/minimax_movies/ is empty apart from the package init - the implementation happens story
+    by story through the capsules. The interview can still be run manually by an agent following
+    docs/INTERVIEW_PLAYBOOK.md before the CLI exists.

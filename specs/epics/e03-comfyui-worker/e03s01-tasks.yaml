@@ -1,0 +1,45 @@
+story: e03s01
+story_id: e03s01
+epic: e03
+title: ComfyUI worker client and config
+status: failing
+spec: e03s01-worker-client.md
+tasks:
+  - id: t01
+    title: Worker config loader
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/comfy/workers.py loads config/workers.yaml, exposes the primary worker
+      (cruisah), the overflow worker (jix-omen), thresholds and probe paths, and rejects configs
+      missing worker_policy.primary.
+    verify: python -m pytest tests/worker/test_workers_config.py
+
+  - id: t02
+    title: ComfyUI HTTP client with injected transport
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/comfy/client.py builds requests against /system_stats, /object_info,
+      /upload/image, /prompt, /queue, /history/{prompt_id}, /view and /interrupt; a fake ComfyUI
+      HTTP server test covers submit/poll/download/interrupt round trips.
+    verify: python -m pytest tests/worker/test_client.py
+
+  - id: t03
+    title: Typed errors, timeouts and bounded retry
+    status: failing
+    risk: P1
+    detail: >
+      Non-2xx responses and ComfyUI node_errors become WorkerError(status, node, field);
+      transport errors retry at most retry_on_worker_error times; polling backs off and stops at
+      job_timeout_seconds with a timeout error naming the prompt id.
+    verify: python -m pytest tests/worker/test_errors.py
+
+  - id: t04
+    title: Live doctor smoke against cruisah
+    status: failing
+    risk: P2
+    detail: >
+      python -m minimax_movies doctor --live prints ComfyUI version, GPU name, VRAM and node count
+      from the primary worker and exits 0.
+    verify: python -m minimax_movies doctor --live

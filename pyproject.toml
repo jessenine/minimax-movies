@@ -1,0 +1,17 @@
+[project]
+name = "minimax-movies"
+version = "0.1.0"
+description = "Turn a described movie into a confirmed brief, a shot plan, and finished MiniMax H3 clips rendered on ComfyUI"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: needs the live ComfyUI worker on cruisah (or jix-omen when enabled)",
+  "slow: takes more than a few seconds",
+]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+where = ["src"]

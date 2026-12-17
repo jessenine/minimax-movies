@@ -1,0 +1,31 @@
+epic: e03
+title: ComfyUI worker client and capability probe
+status: planned
+release: "0.1.0"
+wsjf: 7.5
+wsjf_breakdown:
+  business_value: 8
+  time_criticality: 9
+  risk_reduction: 9
+  job_size: 5
+goal: >
+  Give every render stage one small HTTP client for the ComfyUI worker on cruisah and a live
+  capability probe that proves the MiniMax H3 nodes and model files are present before a plan or a
+  render depends on them.
+stories:
+  - id: e03s01
+    title: ComfyUI worker client and config
+    status: backlog
+    spec: e03s01-worker-client.md
+    tasks: e03s01-tasks.yaml
+    verify: "python -m pytest tests/worker/test_client.py tests/worker/test_errors.py tests/worker/test_workers_config.py"
+  - id: e03s02
+    title: Live capability probe and doctor command
+    status: backlog
+    spec: e03s02-capability-probe.md
+    tasks: e03s02-tasks.yaml
+    verify: "python -m pytest tests/worker/test_probe.py tests/worker/test_probe_missing.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - doctor --live reports cruisah ComfyUI version, GPU VRAM and MiniMax H3 node presence

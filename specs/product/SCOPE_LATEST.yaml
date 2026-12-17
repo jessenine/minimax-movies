@@ -1,0 +1,175 @@
+version: 1
+product: minimax-movies
+updated: 2026-12-16
+release: "0.1.0"
+theme: "First Reel — from a described idea, through the interview, to a playable cut on cruisah"
+
+scope_decision: >
+  Release 0.1.0 builds the walking skeleton of the studio: a confirmed brief from an adaptive
+  interview, a deterministic shot plan, a ComfyUI client with a live capability probe against
+  cruisah, keyframe stills, MiniMax H3 image-to-video shots with QA and bounded retries, a
+  MiniMax Music 3 bed, and an ffmpeg cut proven by ffprobe. jix-omen joins as an overflow worker
+  and vision-QA endpoint but is never on the critical path.
+
+in_scope:
+  - id: S-01
+    title: Interview engine and brief contract
+    story: e01s01
+    detail: >
+      The question bank (specs/product/INTERVIEW_QUESTION_BANK.yaml) drives an interview that asks
+      required slots first, proposes defaults, records answers, and gates a versioned brief.yaml.
+  - id: S-02
+    title: Agent-run interview playbook
+    story: e01s02
+    detail: >
+      A written protocol (docs/INTERVIEW_PLAYBOOK.md) that any agent follows to interview the user
+      conversationally, echo the creative contract and record confirmation before planning.
+  - id: S-03
+    title: Brief-to-shot plan compiler
+    story: e02s01
+    detail: >
+      A confirmed brief compiles deterministically into plan.yaml and a readable plan.md storyboard
+      script: every shot carries prompt, motion, camera, references, dialogue, music cue, engine,
+      size, fps and seed, and the durations add up to the target runtime.
+  - id: S-04
+    title: ComfyUI worker client for cruisah
+    story: e03s01
+    detail: >
+      One HTTP client used by every stage: system stats, node info, image upload, graph submit,
+      queue/history polling, output download and interrupt, with typed errors and bounded retries.
+  - id: S-05
+    title: Live capability probe
+    story: e03s02
+    detail: >
+      The doctor records what the worker really has (ComfyUI version, GPU VRAM, MiniMax H3 and
+      Music 3 nodes, model file choices) and fails loudly if a required node or model is absent.
+  - id: S-06
+    title: Keyframe storyboard stills
+    story: e04s01
+    detail: >
+      One still per shot, prompt-built from look and character anchors, seed-reproducible, resumable,
+      plus a contact sheet the user approves before any motion render.
+  - id: S-07
+    title: MiniMax H3 image-to-video shot render
+    story: e05s01
+    detail: >
+      The planner's shots become a MiniMax H3 workflow graph (image-to-video, context windows,
+      latent AV), submitted to cruisah, polled, downloaded and probed against the plan.
+  - id: S-08
+    title: Per-shot QA and bounded retry
+    story: e05s02
+    detail: >
+      Contact sheets from each clip are judged by a vision model; failures are retried within the
+      quality-mode budget; an unavailable judge is reported, never treated as a pass.
+  - id: S-09
+    title: Final cut assembly
+    story: e06s01
+    detail: >
+      ffmpeg normalizes and concatenates the done shots in plan order, adds the title card, and
+      writes final/<slug>.mp4; ffprobe confirms duration and streams against the plan.
+  - id: S-10
+    title: Music bed and dialogue audio
+    story: e06s02
+    detail: >
+      MiniMax Music 3 renders the brief's music into audio/music.wav; dialogue lines are attached
+      to their shots; the cut carries an audio stream when the brief asks for sound.
+  - id: S-11
+    title: jix-omen overflow stills and vision backend fallback
+    story: e07s01
+    detail: >
+      Keyframe stills overflow to jix-omen when the cruisah queue is deep and jix-omen is reachable;
+      vision QA runs on the local DeepSeek 1214 lane first, then local Qwen4, then jix-omen Ollama;
+      a sleeping jix-omen is a warning, not a failed movie.
+  - id: S-12
+    title: Source material intake from files and links
+    story: e01s03
+    detail: >
+      The user can supply local paths or http(s) links for style references, character images,
+      voice samples and reference music. Sources are copied/downloaded into movies/<slug>/sources/
+      with sha256 and a manifest before confirmation; unresolved sources block the brief; character
+      reference images can propose appearance anchors via the vision judge.
+
+out_of_scope:
+  - id: X-01
+    title: Browser graph editor
+    detail: >
+      ComfyUI's own frontend is the graph editor; this project is a CLI/agent studio that drives
+      the HTTP API. Building another UI duplicates existing capability.
+  - id: X-02
+    title: Model training / LoRA fine-tuning
+    detail: >
+      Fine-tuning changes weights on the worker and needs a dataset; 0.1.0 uses the installed
+      checkpoints. A trained house style is a later capability once prompt consistency is proven.
+  - id: X-03
+    title: Real-time preview and interactivity
+    detail: >
+      Renders are offline jobs on a 12 GB GPU; a real-time preview would need a different engine
+      (viewer/game), which is a different product.
+  - id: X-04
+    title: Paid cloud video nodes
+    detail: >
+      ComfyCloudMiniMaxH3*, MinimaxHailuo* and fal-backed nodes cost money per call and depend on
+      a remote queue; local MiniMax H3 on cruisah is the chosen engine.
+  - id: X-05
+    title: Multi-user job scheduler
+    detail: >
+      Single operator, one primary worker, sequential submission. Concurrency is deferred until a
+      second real worker is routinely available.
+  - id: X-06
+    title: Automated clip selection / auto-editing
+    detail: >
+      The shot plan is explicit and reviewed by the user; letting a model pick takes would remove
+      the determinism and the user's control over the cut.
+  - id: X-07
+    title: Publishing and distribution
+    detail: >
+      The deliverable is a playable local mp4 under the movie workspace. Uploading, encoding ladders
+      and platform metadata belong to other tools.
+  - id: X-08
+    title: Upscaling and frame interpolation
+    detail: >
+      Deferred until the H3 pipeline is proven end to end; it adds VRAM pressure on the 12 GB
+      worker without changing whether the story works.
+  - id: X-09
+    title: 3D/CG scene rendering and character animation rigs
+    detail: >
+      This studio is diffusion-based (stills -> video); 3D rigs and mesh animation belong to the
+      Blender/Unity projects already on the network.
+  - id: X-10
+    title: Web UI (deferred until after 1.0)
+    detail: >
+      The project will have a browser studio UI, but the owner has stated it is fine to delay it
+      until after 1.0. 0.1.0 ships the CLI and the agent-run interview playbook; the UI scope is
+      recorded in specs/product/ROADMAP.md for a post-1.0 release.
+
+constraints:
+  - Primary worker cruisah runs ComfyUI 0.49.0 on an RTX 3060 with 12 GB VRAM; graphs must use MiniMaxH3ContextWindows and shots default to at most 8 s.
+  - Overflow worker jix-omen (192.168.1.215) sleeps overnight; it is never required for a release gate or the 0.1.0 smoke path.
+  - Vision QA backends reject more than 4 images per request; reasoning lanes need max_tokens >= 1500 and content-only parsing.
+  - User-supplied sources are ingested into movies/<slug>/sources/ before confirmation; renders never read a remote URL.
+  - A web UI is wanted but explicitly deferred until after 1.0 (ROADMAP.md).
+  - The repo lives on the Y: SMB share; no heavy builds or renders on the share, media only under movies/<slug>/ and .cache/ (gitignored).
+  - Python 3.11+ with stdlib HTTP, PyYAML and pytest; ffmpeg/ffprobe local; no npm dependency tree.
+  - No paid cloud model calls; credentials never committed.
+
+success_criteria:
+  - "A described idea can be interviewed to a brief.yaml that passes `minimax_movies brief check`."
+  - The same confirmed brief and seed compile to a byte-identical plan.yaml.
+  - "`minimax_movies doctor --live` reports cruisah's ComfyUI version, GPU VRAM and MiniMax H3 node/model presence."
+  - A MiniMax H3 image-to-video shot renders on cruisah and is downloaded with a clip probe that matches the plan.
+  - "`minimax_movies assemble` writes final/<slug>.mp4 whose ffprobe duration and streams match the plan."
+  - All specs gates pass (validate-specs-yaml, golden-g12, compliance dry run) and pytest is green after each story.
+
+references:
+  - specs/product/VISION_LATEST.yaml
+  - specs/product/INTERVIEW_QUESTION_BANK.yaml
+  - docs/INTERVIEW_PLAYBOOK.md
+  - docs/MOVIE_LOOP.md
+  - specs/tech-architecture/tech-stack.md
+  - specs/adr/ADR-0001-python-cli-stack.md
+  - specs/adr/ADR-0002-comfyui-cruisah-backend.md
+  - specs/adr/ADR-0003-minimax-h3-video-engine.md
+  - specs/adr/ADR-0004-interview-first-brief-contract.md
+  - specs/adr/ADR-0005-jix-omen-overflow-worker.md
+  - specs/adr/ADR-0006-movie-workspace-and-ffmpeg-assembly.md
+  - specs/adr/ADR-0007-vision-judge-lanes.md

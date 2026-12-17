@@ -1,0 +1,25 @@
+epic: e07
+title: jix-omen overflow worker and vision fallback
+status: planned
+release: "0.1.0"
+wsjf: 4.5
+wsjf_breakdown:
+  business_value: 6
+  time_criticality: 5
+  risk_reduction: 7
+  job_size: 4
+goal: >
+  Use jix-omen when extra workers are needed: overflow keyframe stills when cruisah's queue is deep
+  and it is reachable, and act as the last-resort vision judge when both local vision lanes are
+  unavailable — always without changing prompts, seeds or artifacts, and never as a release gate.
+stories:
+  - id: e07s01
+    title: Overflow routing and vision backend fallback
+    status: backlog
+    spec: e07s01-overflow-and-vision-fallback.md
+    tasks: e07s01-tasks.yaml
+    verify: "python -m pytest tests/worker/test_vision_backends.py tests/worker/test_router.py tests/qa/test_vision_backend.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - a sleeping jix-omen is a warning, never a failed run

@@ -1,0 +1,48 @@
+story: e04s01
+story_id: e04s01
+epic: e04
+title: Storyboard stills from the plan
+status: failing
+spec: e04s01-keyframe-stills.md
+tasks:
+  - id: t01
+    title: Still prompt builder
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/storyboard/stills.py builds each still prompt from look.style,
+      look.setting, look.lighting, look.palette, shot action, shot camera and the appearance
+      anchors of the referenced characters, plus a negative prompt; a shot referencing an
+      unknown character raises PlanError. Style/character reference images are resolved through
+      sources/manifest.json local paths and passed as image conditioning when the capability
+      snapshot shows an installed image-reference input, otherwise recorded as prompt-only.
+    verify: python -m pytest tests/storyboard/test_still_prompt.py
+
+  - id: t02
+    title: Generate stills, resume and manifest
+    status: failing
+    risk: P1
+    detail: >
+      The storyboard stage builds an image graph using capability-probed node/model names, submits
+      via the worker client, downloads storyboard/<shot-id>.png, and writes storyboard/manifest.json.
+      Completed stills are skipped unless --force; a zero-byte or missing download fails naming the shot.
+    verify: python -m pytest tests/storyboard/test_storyboard_run.py
+
+  - id: t03
+    title: Contact sheet in shot order
+    status: failing
+    risk: P2
+    detail: >
+      A contact sheet of all stills, labelled in plan shot order, is written to
+      storyboard/contact-sheet.png using ffmpeg tile/drawtext (or a pure layout step if ffmpeg is
+      unavailable), and is listed in the manifest.
+    verify: python -m pytest tests/storyboard/test_contact_sheet.py
+
+  - id: t04
+    title: Live storyboard smoke on cruisah
+    status: failing
+    risk: P2
+    detail: >
+      A -m live test renders one still for the example movie against cruisah and asserts the file
+      is a PNG with the planned dimensions.
+    verify: python -m pytest -m live tests/live/test_storyboard_live.py

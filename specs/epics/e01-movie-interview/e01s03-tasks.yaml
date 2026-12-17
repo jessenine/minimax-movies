@@ -1,0 +1,50 @@
+story: e01s03
+story_id: e01s03
+epic: e01
+title: Source material intake from files and links
+status: failing
+spec: e01s03-source-intake.md
+tasks:
+  - id: t01
+    title: Source slots and sources block in the brief schema
+    status: failing
+    risk: P1
+    detail: >
+      The brief validator accepts look.reference_files, characters[].reference_files,
+      characters[].voice_sample, words.narration.voice_sample and sound.music.reference_audio as
+      local paths or http(s) URLs, validates the sources[] block (id, role, character, origin,
+      local, kind, sha256, size_bytes, status), and rejects entries with an unknown status.
+    verify: python -m pytest tests/sources/test_source_schema.py
+
+  - id: t02
+    title: Ingest local files and URLs into sources/ with manifest
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/sources/intake.py copies local files or downloads http(s) URLs into
+      movies/<slug>/sources/<src-id>-<name>.<ext>, sniffs kind, computes sha256/size, writes
+      sources/manifest.json, allows duplicate-free reruns (unchanged file skipped, changed file
+      re-ingested), and notes sources over 50 MB as large. Downloads are tested against a local
+      fake HTTP server.
+    verify: python -m pytest tests/sources/test_ingest.py
+
+  - id: t03
+    title: Unresolved sources block the brief gate
+    status: failing
+    risk: P1
+    detail: >
+      A missing local file, unreachable URL or unsupported type is recorded unresolved with a reason;
+      brief check exits non-zero listing every unresolved origin; marking a source dropped removes
+      the block and the manifest keeps the record.
+    verify: python -m pytest tests/sources/test_unresolved_sources.py
+
+  - id: t04
+    title: Propose character anchors from a reference image
+    status: failing
+    risk: P2
+    detail: >
+      src/minimax_movies/sources/anchors.py sends the first ingested character reference image to
+      the vision judge chain and drafts 3-4 appearance anchors; confirmed anchors are recorded with
+      provenance derived-from-reference and the backend name; every backend failing raises
+      QaUnavailable and writes no anchors.
+    verify: python -m pytest tests/sources/test_anchor_proposal.py

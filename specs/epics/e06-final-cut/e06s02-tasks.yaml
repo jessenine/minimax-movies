@@ -1,0 +1,45 @@
+story: e06s02
+story_id: e06s02
+epic: e06
+title: Music bed and dialogue audio
+status: failing
+spec: e06s02-music-and-dialogue.md
+tasks:
+  - id: t01
+    title: MiniMax Music 3 graph and music generation
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/audio/music.py builds the MiniMax Music 3 graph (MiniMaxMusic3TextEncode
+      with caption/lyrics/seed/max_duration/cfg_scale/top_k, sampler, audio decode), submits it to
+      cruisah, downloads audio/music.wav and writes audio/music.json; music disabled is a no-op.
+    verify: python -m pytest tests/audio/test_music.py
+
+  - id: t02
+    title: Deterministic lyric draft when a song is requested
+    status: failing
+    risk: P2
+    detail: >
+      When sound.music.instrumental is false and lyrics is null, a short chorus is drafted
+      deterministically from movie.title and movie.logline, marked as derived in the manifest, and
+      passed to the Music 3 text encode node.
+    verify: python -m pytest tests/audio/test_lyrics.py
+
+  - id: t03
+    title: Dialogue to shot mapping and provenance
+    status: failing
+    risk: P1
+    detail: >
+      words.dialogue lines are mapped to shots via shot_hint or beat order, recorded in the plan
+      shot's audio expectations; a clip with an audio stream exposes shots/<shot-id>/dialogue.wav,
+      and a missing track is recorded as dialogue_unavailable with a reason.
+    verify: python -m pytest tests/audio/test_dialogue.py
+
+  - id: t04
+    title: Live music smoke on cruisah
+    status: failing
+    risk: P2
+    detail: >
+      A -m live test renders a short music bed with MiniMax Music 3 on cruisah and asserts
+      audio/music.wav is non-empty with a plausible duration.
+    verify: python -m pytest -m live tests/live/test_music_live.py

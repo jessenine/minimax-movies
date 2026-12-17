@@ -1,0 +1,45 @@
+story: e05s02
+story_id: e05s02
+epic: e05
+title: Shot QA and bounded retry
+status: failing
+spec: e05s02-shot-qa-retry.md
+tasks:
+  - id: t01
+    title: Frame sampling and QA contact sheet per shot
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/qa/vision.py samples five frames with ffmpeg from a clip and tiles them
+      into shots/<shot-id>/qa-contact-sheet.png, recording the file in shot.json under qa.frames.
+    verify: python -m pytest tests/qa/test_contact_sheet.py
+
+  - id: t02
+    title: Vision judge backend chain and verdict parsing
+    status: failing
+    risk: P1
+    detail: >
+      The judge reads vision_qa.backends from config/workers.yaml and tries local DeepSeek 1214,
+      local Qwen4, then jix-omen Ollama; each request carries at most 4 images plus a generous
+      max_tokens; replies are parsed from content into strict JSON verdict/reason; failures move
+      to the next backend and are recorded; all-down raises QaUnavailable with attempted backends.
+    verify: python -m pytest tests/qa/test_vision_judge.py
+
+  - id: t03
+    title: Retry policy and shot status transitions
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/qa/retry.py enforces the quality_mode budget (draft 1 take, polished 3),
+      derives the next seed from the attempt index, and records every attempt and verdict in
+      shot.json; qa_unavailable is terminal unless --qa-strict, and never counts as a pass.
+    verify: python -m pytest tests/qa/test_retry_policy.py
+
+  - id: t04
+    title: Live vision judge smoke
+    status: failing
+    risk: P2
+    detail: >
+      A -m live test sends a contact sheet with a shot intent to the vision chain and asserts a
+      parsed pass/fail verdict with the backend name recorded.
+    verify: python -m pytest -m live tests/live/test_vision_judge.py

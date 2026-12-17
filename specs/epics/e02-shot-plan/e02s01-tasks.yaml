@@ -1,0 +1,45 @@
+story: e02s01
+story_id: e02s01
+epic: e02
+title: Deterministic shot plan and storyboard script
+status: failing
+spec: e02s01-plan-compiler.md
+tasks:
+  - id: t01
+    title: Shot model and brief-to-shot compiler
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/plan/compiler.py turns the beats into shot actions in order, distributes
+      the runtime budget up to render.max_shot_seconds and deliverable.max_shots, derives seeds as
+      render.seed + order - 1, and assembles prompt/motion/camera/references/audio per shot.
+      Unknown character references or empty prompts raise PlanError naming the shot.
+    verify: python -m pytest tests/plan/test_compiler.py
+
+  - id: t02
+    title: Determinism and brief digest
+    status: failing
+    risk: P1
+    detail: >
+      The compiler records brief_digest (sha256 of canonical brief YAML) and emits plan.yaml with
+      stable key order so two compilations of the same brief are byte-identical.
+    verify: python -m pytest tests/plan/test_determinism.py
+
+  - id: t03
+    title: Plan CLI and plan.md storyboard script
+    status: failing
+    risk: P1
+    detail: >
+      python -m minimax_movies plan <movie-dir> (and --brief/--out-dir for standalone briefs)
+      refuses unconfirmed or invalid briefs, writes plan.yaml and renders plan.md with a header
+      block and one section per shot.
+    verify: python -m pytest tests/plan/test_plan_cli.py
+
+  - id: t04
+    title: Example brief compiles within runtime
+    status: failing
+    risk: P2
+    detail: >
+      examples/briefs/tiny-robot.yaml compiles to a plan with at most deliverable.max_shots shots,
+      each at most render.max_shot_seconds, summing to format.target_runtime_seconds within 1 s.
+    verify: python -m pytest tests/plan/test_example_brief.py

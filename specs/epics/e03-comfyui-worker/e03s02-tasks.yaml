@@ -1,0 +1,36 @@
+story: e03s02
+story_id: e03s02
+epic: e03
+title: Live capability probe and doctor command
+status: failing
+spec: e03s02-capability-probe.md
+tasks:
+  - id: t01
+    title: Probe required nodes and model choices
+    status: failing
+    risk: P1
+    detail: >
+      src/minimax_movies/comfy/capability.py reads workers.cruisah.required_nodes and renders a
+      snapshot dict: comfyui_version, gpu, vram_total, nodes_present, model_choices (clip/vae/model
+      combo options from the H3 and Music 3 nodes). Missing required node raises CapabilityError
+      naming the node.
+    verify: python -m pytest tests/worker/test_probe.py
+
+  - id: t02
+    title: Missing node and empty model choice fail loudly
+    status: failing
+    risk: P1
+    detail: >
+      With a fixture object_info lacking MiniMaxH3ImageToVideo or with an empty clip/vae choice,
+      the probe raises CapabilityError naming node and field instead of producing a partial
+      snapshot.
+    verify: python -m pytest tests/worker/test_probe_missing.py
+
+  - id: t03
+    title: doctor --live --write writes the snapshot
+    status: failing
+    risk: P2
+    detail: >
+      python -m minimax_movies doctor --live --write <path> probes cruisah, prints version/GPU/VRAM
+      and node readiness, writes the snapshot to <path>, and reports jix-omen unreachable as a warning.
+    verify: python -m minimax_movies doctor --live --write .cache/capabilities.json

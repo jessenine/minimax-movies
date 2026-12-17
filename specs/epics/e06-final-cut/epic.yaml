@@ -1,0 +1,30 @@
+epic: e06
+title: Sound and final cut assembly
+status: planned
+release: "0.1.0"
+wsjf: 5.5
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 7
+  risk_reduction: 6
+  job_size: 6
+goal: >
+  Render the music bed with MiniMax Music 3, attach dialogue to its shots, and assemble the done
+  shots into a playable final/<slug>.mp4 with ffmpeg — proven by ffprobe against the plan.
+stories:
+  - id: e06s01
+    title: Concatenate shots and mux audio into the final cut
+    status: backlog
+    spec: e06s01-final-cut-assembly.md
+    tasks: e06s01-tasks.yaml
+    verify: "python -m pytest tests/assemble/test_concat.py tests/assemble/test_title_card.py tests/assemble/test_audio_mux.py tests/assemble/test_final_probe.py"
+  - id: e06s02
+    title: Music bed and dialogue audio
+    status: backlog
+    spec: e06s02-music-and-dialogue.md
+    tasks: e06s02-tasks.yaml
+    verify: "python -m pytest tests/audio/test_music.py tests/audio/test_lyrics.py tests/audio/test_dialogue.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - the assembled mp4 plays with the planned duration and streams

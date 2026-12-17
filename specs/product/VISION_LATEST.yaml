@@ -1,0 +1,64 @@
+version: 1
+product: minimax-movies
+updated: 2026-12-16
+
+north_star: >
+  A person describes a movie in a sentence, answers a short interview that asks only what the
+  render pipeline needs, and gets back a finished, playable movie rendered in ComfyUI.
+
+problem: >
+  The render capability already exists on the network: ComfyUI 0.49.0 on cruisah has MiniMax H3
+  video (image-to-video, reference-to-video, context windows, joint audio-video latent) and
+  MiniMax Music 3 on a 12 GB RTX 3060. What is missing is the studio around it: turning a vague
+  idea into the exact facts the pipeline needs, compiling those facts into per-shot instructions,
+  driving the worker API reliably (submit, poll, download, resume, QA), and cutting the results
+  into a film. Without that, every movie is hand-built ComfyUI graphs and manual file juggling.
+
+principles:
+  - "Ask, do not guess: every question exists because a render stage consumes the answer."
+  - "Propose defaults: each question carries a default derived from the user's own idea, shown in the contract echo, so the interview stays short."
+  - "The brief is the contract: nothing renders before the user confirms it."
+  - Every shot is a standalone, reproducible instruction (prompt, seed, size, fps, engine).
+  - "Deterministic plan: same brief and seed, byte-identical plan."
+  - "Resumable by manifest: a crash costs one shot, not the movie."
+  - "Fail visibly: missing node, missing model, unreachable VLM, short clip — all fail loudly."
+  - "Workers are configured, not assumed: cruisah primary, jix-omen overflow when needed."
+  - Vision QA prefers the local DeepSeek 1214 lane, then local Qwen4, then jix-omen Ollama.
+
+user_journey:
+  - step: describe
+    what: The user writes a sentence or paragraph about the movie they want.
+  - step: interview
+    what: >
+      The agent runs docs/INTERVIEW_PLAYBOOK.md against the question bank, at most 3 at a time,
+      with proposed defaults, and accepts user-supplied source files/links (style images, character
+      images, voice samples, reference music) which are ingested into movies/<slug>/sources/.
+  - step: confirm
+    what: The agent echoes the creative contract; the user confirms in plain words.
+  - step: plan
+    what: The brief compiles to a deterministic shot list and a readable storyboard script.
+  - step: storyboard
+    what: One keyframe still per shot is rendered; the user approves the contact sheet.
+  - step: shoot
+    what: MiniMax H3 animates each still on cruisah; each clip is probed and optionally QA-judged.
+  - step: sound
+    what: MiniMax Music 3 renders the music bed; dialogue lines attach to their shots.
+  - step: cut
+    what: ffmpeg assembles final/<slug>.mp4; ffprobe proves duration and streams.
+
+  - A browser studio UI (interview form, storyboard review, production board, cut viewer) is
+    part of the product vision but deliberately deferred until after 1.0 — see specs/product/ROADMAP.md.
+non_goals:
+  - A browser UI for building ComfyUI graphs (the ComfyUI frontend already does that).
+  - Browser studio UI in 0.1.0 (planned post-1.0; 0.1.0 is CLI + agent playbook).
+  - Training or fine-tuning models / LoRAs.
+  - Paid cloud video generation (ComfyCloud, Hailuo API, fal).
+  - Real-time playback, interactivity, or game engines.
+  - Distribution and publishing platforms.
+
+success_looks_like:
+  - The interview ends with a brief that passes the brief gate, and the user recognizes their idea in the echo.
+  - The same confirmed brief always compiles to the same shot plan.
+  - A shot rendered on cruisah lands in the movie workspace with a probe that matches the plan.
+  - The assembled mp4 plays, its duration matches the plan, and it carries the audio the brief asked for.
+  - A second session can pick up an unfinished movie from its manifests.

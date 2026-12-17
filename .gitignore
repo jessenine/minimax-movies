@@ -1,0 +1,24 @@
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# bigpowers scratch / caches (never commit)
+.scratch/
+.cache/
+*.log
+.env
+.env.local
+
+# generated movie workspaces: briefs/plans/stills/clips/final cuts are artifacts, not source
+movies/
+
+# tooling noise
+.DS_Store
+Thumbs.db
+specs/verifications/reports/
+specs/verifications/out/

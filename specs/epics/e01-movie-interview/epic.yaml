@@ -1,0 +1,38 @@
+epic: e01
+title: Movie interview and brief
+status: planned
+release: "0.1.0"
+wsjf: 9.0
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 9
+  risk_reduction: 8
+  job_size: 5
+goal: >
+  Turn the user's movie description into a confirmed, schema-validated brief through an adaptive
+  interview driven by the question bank, so every later stage (plan, stills, H3 shots, music, cut)
+  reads one explicit creative contract instead of guessing.
+stories:
+  - id: e01s01
+    title: Interview engine and brief contract
+    status: backlog
+    spec: e01s01-interview-engine.md
+    tasks: e01s01-tasks.yaml
+    verify: "python -m pytest tests/interview/test_question_bank.py tests/interview/test_brief.py tests/interview/test_interview_cli.py"
+  - id: e01s02
+    title: Interview playbook and example brief
+    status: backlog
+    spec: e01s02-interview-playbook.md
+    tasks: e01s02-tasks.yaml
+    verify: "python -m pytest tests/interview/test_playbook_refs.py tests/interview/test_example_brief_provenance.py"
+  - id: e01s03
+    title: Source material intake from files and links
+    status: backlog
+    spec: e01s03-source-intake.md
+    tasks: e01s03-tasks.yaml
+    verify: "python -m pytest tests/sources/test_source_schema.py tests/sources/test_ingest.py tests/sources/test_unresolved_sources.py tests/sources/test_anchor_proposal.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - brief check accepts examples/briefs/tiny-robot.yaml and rejects an unconfirmed draft
+  - a supplied file or link is ingested into sources/ with sha256 or recorded unresolved and blocks the brief gate

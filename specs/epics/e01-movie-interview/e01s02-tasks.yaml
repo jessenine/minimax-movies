@@ -1,0 +1,34 @@
+story: e01s02
+story_id: e01s02
+epic: e01
+title: Interview playbook and example brief
+status: failing
+spec: e01s02-interview-playbook.md
+tasks:
+  - id: t01
+    title: Playbook covers every required slot
+    status: failing
+    risk: P2
+    detail: >
+      docs/INTERVIEW_PLAYBOOK.md lists the phases and the slot-to-stage map; a guard test reads
+      both the playbook and specs/product/INTERVIEW_QUESTION_BANK.yaml and fails if any required
+      slot id is missing from the playbook or if the slot-to-stage map omits a section.
+    verify: python -m pytest tests/interview/test_playbook_refs.py
+
+  - id: t02
+    title: Agent entrypoints route a movie idea to the playbook
+    status: failing
+    risk: P2
+    detail: >
+      AGENTS.md "movie loop" names docs/INTERVIEW_PLAYBOOK.md as the mandatory first step and
+      CLAUDE.md lists the playbook in its read order; the guard test asserts both references.
+    verify: python -m pytest tests/interview/test_agent_entrypoints.py
+
+  - id: t03
+    title: Example brief provenance is consistent with the bank
+    status: failing
+    risk: P2
+    detail: >
+      examples/briefs/tiny-robot.yaml is a confirmed brief whose confirmation.answered_by_default
+      lists only keys that exist in the bank and are optional; the test also runs the brief gate on it.
+    verify: python -m pytest tests/interview/test_example_brief_provenance.py
