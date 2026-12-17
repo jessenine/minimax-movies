@@ -34,6 +34,13 @@ Compilation is pure logic: beats are split into shot actions in beat order, and 
 budget is distributed deterministically (remainder to earlier shots). No LLM call is made during
 planning; prompts are assembled from brief fields so the plan is reproducible.
 
+MiniMax H3 takes `width`/`height` on a 32 px grid (node input `step: 32`, e.g. 720 is invalid and
+the sampler job fails). The compiler snaps the brief's requested resolution **down** to that grid
+for H3 engines, records `format.resolution` as the effective value and
+`format.requested_resolution` as the brief's value (e.g. 1280x720 -> 1280x704), and `plan.md`
+notes the snap. `build_h3_graph` rejects off-grid shot dimensions with a `ShootError` naming the
+snapped size so a hand-edited plan fails closed.
+
 ## Verification Script
 
 1. Run `python -m minimax_movies plan examples/briefs/tiny-robot.yaml --out-dir .cache/example-plan`

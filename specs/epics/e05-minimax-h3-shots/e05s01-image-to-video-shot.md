@@ -35,8 +35,10 @@ cruisah, so that the plan becomes footage and every clip can be trusted to match
 ## Notes
 
 Graph node names are read from the live `object_info` snapshot written by `doctor` (e03s02); the
-MiniMax H3 node family on cruisah was verified on 2026-12-16. Graph building is pure and covered by
-a golden-graph test; submission, polling and download use the fake ComfyUI server.
+MiniMax H3 node family on cruisah was verified on 2026-12-16. Width and height must be multiples
+of 32 (H3 node `step: 32`); the graph builder rejects off-grid dimensions with an actionable
+`ShootError`. Graph building is pure and covered by a golden-graph test; submission, polling and
+download use the fake ComfyUI server.
 
 ## Verification Script
 

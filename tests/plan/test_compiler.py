@@ -70,22 +70,22 @@ def test_plan_top_level_and_shot_shape(brief, bank):
 
 
 def test_plan_snaps_dimensions_down_to_the_minimax_h3_32px_grid(brief, bank):
-    brief["format"]["resolution"] = "1345x731"
+    brief["format"]["resolution"] = "720x1280"
     plan = compile_plan(brief, bank)
-    assert plan["format"]["requested_resolution"] == "1345x731"
-    assert plan["format"]["resolution"] == "1344x704"
+    assert plan["format"]["requested_resolution"] == "720x1280"
+    assert plan["format"]["resolution"] == "704x1280"
     for shot in plan["shots"]:
         assert shot["width"] % 32 == 0 and shot["height"] % 32 == 0
-        assert shot["width"] <= 1345 and shot["height"] <= 731
+        assert shot["width"] <= 720 and shot["height"] <= 1280
 
 
 def test_plan_keeps_grid_aligned_resolution_unchanged(brief, bank):
-    brief["format"]["resolution"] = "384x224"
+    brief["format"]["resolution"] = "1024x576"
     plan = compile_plan(brief, bank)
-    assert plan["format"]["resolution"] == "384x224"
-    assert plan["format"]["requested_resolution"] == "384x224"
+    assert plan["format"]["resolution"] == "1024x576"
+    assert plan["format"]["requested_resolution"] == "1024x576"
     for shot in plan["shots"]:
-        assert shot["width"] == 384 and shot["height"] == 224
+        assert shot["width"] == 1024 and shot["height"] == 576
 
 
 def test_durations_sum_within_one_second_and_respect_caps(brief, bank):

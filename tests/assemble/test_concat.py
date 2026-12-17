@@ -73,7 +73,8 @@ def test_normalizes_and_concatenates_in_plan_order(tmp_path):
         assert isinstance(args, list) and all(isinstance(a, str) for a in args)
         assert str(movie / "shots" / shot["id"] / "clip.mp4") in args
         vf = args[args.index("-vf") + 1]
-        assert "scale=1280:720" in vf and "fps=24" in vf
+        expected_scale = plan["format"]["resolution"].replace("x", ":")
+        assert f"scale={expected_scale}" in vf and "fps=24" in vf
         assert args[-1].endswith(f"norm_{shot['id']}.mp4")
 
     concat_steps = [e for e in manifest["ffmpeg_args"] if e["step"] == "concat"]

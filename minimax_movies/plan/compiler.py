@@ -22,6 +22,12 @@ from minimax_movies.interview.question_bank import QuestionBank
 SCHEMA_VERSION = 1
 MUSIC_CUE = "main-theme"
 BEAT_ORDER = ("beginning", "middle", "ending")
+# MiniMax H3 node inputs (width/height) step by 32 px; a plan resolution off that grid makes the
+# worker job fail deep in the sampler, so the compiler snaps it down here and records the request.
+ENGINE_SPATIAL_STEP = {
+    "minimax-h3-image-to-video": 32,
+    "minimax-h3-reference-to-video": 32,
+}
 
 
 class PlanError(Exception):
@@ -265,8 +271,13 @@ def compile_plan(brief: dict, bank: QuestionBank, check: bool = True) -> dict:
     title = str((brief.get("movie") or {}).get("title") or "")
 
     width, height = _parse_resolution(str(fmt.get("resolution") or "1280x720"))
+    requested_width, requested_height = width, height
     fps = int(fmt.get("fps") or 24)
     engine = str(render.get("engine") or "minimax-h3-image-to-video")
+    spatial_step = ENGINE_SPATIAL_STEP.get(engine)
+    if spatial_step:
+        width = max(spatial_step, (width // spatial_step) * spatial_step)
+        height = max(spatial_step, (height // spatial_step) * spatial_step)
     base_seed = int(render.get("seed") if render.get("seed") is not None else 1234)
 
     shots: list[dict] = []
@@ -335,6 +346,7 @@ def compile_plan(brief: dict, bank: QuestionBank, check: bool = True) -> dict:
         "format": {
             "aspect_ratio": str(fmt.get("aspect_ratio") or "16:9"),
             "resolution": f"{width}x{height}",
+            "requested_resolution": f"{requested_width}x{requested_height}",
             "fps": fps,
             "target_runtime_seconds": runtime,
         },
@@ -356,12 +368,18 @@ def render_plan_md(plan: dict) -> str:
     """Human-readable storyboard script: header block plus one block per shot."""
     fmt = plan.get("format") or {}
     shots = plan.get("shots") or []
+    resolution = fmt.get("resolution")
+    requested = fmt.get("requested_resolution")
+    if requested and str(requested) != str(resolution):
+        resolution_text = f"{resolution} (requested {requested}, snapped to 32 px grid)"
+    else:
+        resolution_text = str(resolution)
     lines: list[str] = []
     lines.append(f"# {plan.get('title') or '(untitled)'} — storyboard script")
     lines.append("")
     lines.append(
         f"Runtime: {plan.get('total_duration_seconds')} s | {fmt.get('aspect_ratio')} | "
-        f"{fmt.get('resolution')} @ {fmt.get('fps')} fps | engine: {plan.get('engine')}"
+        f"{resolution_text} @ {fmt.get('fps')} fps | engine: {plan.get('engine')}"
     )
     lines.append(f"Brief digest: {plan.get('brief_digest')}")
     lines.append(f"Shots: {len(shots)}")

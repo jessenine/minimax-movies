@@ -12,6 +12,7 @@ from minimax_movies.errors import CapabilityError, ShootError
 
 CONTEXT_WINDOW_FRAMES = 124
 CONTEXT_WINDOW_OVERLAP = 39
+SPATIAL_STEP = 32
 ENGINE_I2V = "minimax-h3-image-to-video"
 ENGINE_R2V = "minimax-h3-reference-to-video"
 
@@ -68,6 +69,14 @@ def build_h3_graph(
         )
     width = int(shot.get("width") or defaults.get("width") or 1280)
     height = int(shot.get("height") or defaults.get("height") or 720)
+    if width % SPATIAL_STEP != 0 or height % SPATIAL_STEP != 0:
+        snapped_w = max(SPATIAL_STEP, (width // SPATIAL_STEP) * SPATIAL_STEP)
+        snapped_h = max(SPATIAL_STEP, (height // SPATIAL_STEP) * SPATIAL_STEP)
+        raise ShootError(
+            f"shot {shot_id}: width {width} x height {height} must be multiples of {SPATIAL_STEP} "
+            f"for MiniMax H3 (e.g. {snapped_w}x{snapped_h}); recompile the plan",
+            shot_id,
+        )
     fps = int(shot.get("fps") or defaults.get("fps") or 24)
     length = int(round(duration * fps))
     if length < 5:
