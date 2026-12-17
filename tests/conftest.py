@@ -47,9 +47,14 @@ class FakeComfyServer:
         }
         self.history_by_id: dict[str, dict] = {}
         self.images: dict[str, bytes] = {}
+        self.videos: dict[str, bytes] = {}
         self.still_bytes: bytes | None = None  # None -> synthesize tiny_png()
+        self.video_bytes: bytes = b"fake-h3-clip"
         self.drop_still_outputs = False
+        self.drop_video_outputs = False
         self.prompt_error_status: int | None = None
+        self.prompt_failure_statuses: list[int] = []
+        self.prompt_attempts = 0
         self.prompt_counter = 0
         self.view_bytes = b"fake-mp4-bytes"
         self.system_stats = {
@@ -154,6 +159,8 @@ class FakeComfyServer:
                     filename = (query.get("filename") or [""])[0]
                     if filename in outer.images:
                         self._send_bytes(200, outer.images[filename], "image/png")
+                    elif filename in outer.videos:
+                        self._send_bytes(200, outer.videos[filename], "video/mp4")
                     elif filename == "out.mp4":
                         self._send_bytes(200, outer.view_bytes, "video/mp4")
                     else:
@@ -167,6 +174,11 @@ class FakeComfyServer:
                 body = self.rfile.read(length) if length else b""
                 self._record("POST", self.path, body)
                 if parsed.path == "/prompt":
+                    outer.prompt_attempts += 1
+                    if outer.prompt_failure_statuses:
+                        status = outer.prompt_failure_statuses.pop(0)
+                        self._send_json(status, {"error": "scheduled failure"})
+                        return
                     if outer.prompt_error_status is not None:
                         self._send_json(outer.prompt_error_status, {"error": "boom"})
                         return
@@ -177,30 +189,52 @@ class FakeComfyServer:
                     save_node = None
                     if isinstance(graph, dict):
                         for node_id, node in graph.items():
-                            if isinstance(node, dict) and node.get("class_type") == "SaveImage":
+                            if isinstance(node, dict) and node.get("class_type") in ("SaveImage", "SaveVideo"):
                                 save_node = (node_id, node)
                                 break
                     if save_node is not None:
                         outer.prompt_counter += 1
-                        prompt_id = f"pid-still-{outer.prompt_counter}"
                         node_id, node = save_node
                         inputs = node.get("inputs") if isinstance(node.get("inputs"), dict) else {}
-                        prefix = inputs.get("filename_prefix") or f"storyboard_{prompt_id}"
-                        filename = f"{prefix}_00001_.png"
-                        image_bytes = (
-                            outer.still_bytes if outer.still_bytes is not None else tiny_png(32, 18)
-                        )
-                        outer.images[filename] = image_bytes
-                        if outer.drop_still_outputs:
-                            outputs = {}
-                        else:
-                            outputs = {
-                                str(node_id): {
-                                    "images": [
-                                        {"filename": filename, "subfolder": "", "type": "output"}
-                                    ]
+                        prefix = inputs.get("filename_prefix") or f"output_{outer.prompt_counter}"
+                        if node.get("class_type") == "SaveVideo":
+                            prompt_id = f"pid-shot-{outer.prompt_counter}"
+                            basename = prefix.rsplit("/", 1)[-1]
+                            subfolder = prefix.rsplit("/", 1)[0] if "/" in prefix else ""
+                            filename = f"{basename}_00001_.mp4"
+                            outer.videos[filename] = outer.video_bytes
+                            if outer.drop_video_outputs:
+                                outputs = {}
+                            else:
+                                outputs = {
+                                    str(node_id): {
+                                        "images": [
+                                            {
+                                                "filename": filename,
+                                                "subfolder": subfolder,
+                                                "type": "output",
+                                            }
+                                        ],
+                                        "animated": [True],
+                                    }
                                 }
-                            }
+                        else:
+                            prompt_id = f"pid-still-{outer.prompt_counter}"
+                            filename = f"{prefix}_00001_.png"
+                            image_bytes = (
+                                outer.still_bytes if outer.still_bytes is not None else tiny_png(32, 18)
+                            )
+                            outer.images[filename] = image_bytes
+                            if outer.drop_still_outputs:
+                                outputs = {}
+                            else:
+                                outputs = {
+                                    str(node_id): {
+                                        "images": [
+                                            {"filename": filename, "subfolder": "", "type": "output"}
+                                        ]
+                                    }
+                                }
                         outer.history_by_id[prompt_id] = {
                             "status": {"status_str": "success", "completed": True},
                             "outputs": outputs,
