@@ -92,7 +92,12 @@ def test_golden_h3_image_to_video_graph(movie_dir):
     inputs = i2v["inputs"]
     assert inputs["clip"] == ["2", 0]
     assert inputs["vae"] == ["3", 0]
-    assert inputs["prompt"] == shot["prompt"]
+    assert inputs["prompt"].startswith(
+        "For the target video, at 0.00 seconds into the target video, "
+        "<Picture 1> (from [Shot 1]) is fully referenced."
+    )
+    assert "integrated_multimodal_description: [Shot 1]" in inputs["prompt"]
+    assert shot["prompt"] in inputs["prompt"]
     assert inputs["width"] == shot["width"]
     assert inputs["height"] == shot["height"]
     assert inputs["length"] == shot["duration_seconds"] * shot["fps"]  # 8 * 24 = 192
@@ -107,11 +112,11 @@ def test_golden_h3_image_to_video_graph(movie_dir):
     assert ctx["inputs"]["split_conds_to_windows"] is False
 
     sampler_select = grouped["KSamplerSelect"][0][1]["inputs"]
-    assert sampler_select["sampler_name"] == "euler"
+    assert sampler_select["sampler_name"] == "res_multistep"
     scheduler = grouped["BasicScheduler"][0][1]["inputs"]
     assert scheduler["model"] == [ctx_id, 0]
     assert scheduler["scheduler"] == "simple"
-    assert scheduler["steps"] == 4
+    assert scheduler["steps"] == 20
     assert scheduler["denoise"] == 1.0
     noise = grouped["RandomNoise"][0][1]["inputs"]
     assert noise["noise_seed"] == shot["seed"]
@@ -139,6 +144,67 @@ def test_golden_h3_image_to_video_graph(movie_dir):
     assert save_video["filename_prefix"] == f"shots/{shot['id']}"
     assert save_video["format"] == "mp4"
     assert save_video["format.codec"] == "h264"
+
+
+def test_config_defaults_declare_official_sampler_settings():
+    cfg = load_workers_config()
+    rd = cfg.render_defaults
+    assert rd["h3_sampler"] == "res_multistep"
+    assert rd["h3_steps"] == 20
+    assert rd["h3_turbo_mode"] is False
+    assert rd["h3_turbo_steps"] == 8
+    assert "turbo" in str(rd.get("h3_turbo_lora") or "").lower()
+
+
+def test_graph_reads_steps_and_sampler_from_render_defaults(movie_dir):
+    shot = _shot(movie_dir)
+    cfg = load_workers_config()
+    defaults = dict(cfg.render_defaults)
+    defaults["h3_steps"] = 4
+    defaults["h3_sampler"] = "euler"
+    graph = build_h3_graph(shot, "s01.png", capability_snapshot(), defaults)
+    grouped = _by_class(graph)
+    assert grouped["KSamplerSelect"][0][1]["inputs"]["sampler_name"] == "euler"
+    assert grouped["BasicScheduler"][0][1]["inputs"]["steps"] == 4
+
+
+def test_turbo_mode_inserts_probed_lora_and_uses_turbo_steps(movie_dir):
+    shot = _shot(movie_dir)
+    cfg = load_workers_config()
+    defaults = dict(cfg.render_defaults)
+    defaults["h3_turbo_mode"] = True
+    cap = capability_snapshot()
+    cap["model_choices"]["LoraLoaderModelOnly"] = {
+        "lora_name": [
+            "TaoMate-H3-3step-ComfyUI.safetensors",
+            "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+        ]
+    }
+    graph = build_h3_graph(shot, "s01.png", cap, defaults)
+    grouped = _by_class(graph)
+    assert len(grouped["LoraLoaderModelOnly"]) == 1
+    lora_id, lora = grouped["LoraLoaderModelOnly"][0]
+    assert lora["inputs"]["model"] == ["1", 0]
+    assert lora["inputs"]["lora_name"] == "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"
+    assert lora["inputs"]["strength_model"] == 1.0
+    ctx_id, ctx = grouped["MiniMaxH3ContextWindows"][0]
+    assert ctx["inputs"]["model"] == [lora_id, 0]
+    scheduler = grouped["BasicScheduler"][0][1]["inputs"]
+    assert scheduler["model"] == [lora_id, 0]
+    assert scheduler["steps"] == 8
+    assert grouped["KSamplerSelect"][0][1]["inputs"]["sampler_name"] == "res_multistep"
+
+
+def test_turbo_mode_fails_closed_without_a_probed_lora(movie_dir):
+    shot = _shot(movie_dir)
+    cfg = load_workers_config()
+    defaults = dict(cfg.render_defaults)
+    defaults["h3_turbo_mode"] = True
+    with pytest.raises(CapabilityError) as exc:
+        build_h3_graph(shot, "s01.png", capability_snapshot(), defaults)
+    message = str(exc.value)
+    assert "turbo" in message.lower()
+    assert "LoraLoaderModelOnly" in message
 
 
 def test_short_shot_skips_context_windows(movie_dir):

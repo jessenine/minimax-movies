@@ -1,0 +1,22 @@
+story: e09s01
+story_id: e09s01
+epic: e09
+title: Structured H3 prompts and configurable sampler quality settings
+status: failing
+spec: e09s01-h3-prompt-sampler.md
+tasks:
+  - id: t01
+    title: Structured H3 prompt builder wired into the graph
+    status: failing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_h3_prompt.py
+  - id: t02
+    title: Configurable sampler settings and turbo LoRA from capability
+    status: failing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_h3_graph.py
+  - id: t03
+    title: Live step sweep (4-step baseline, turbo LoRA, 20-step)
+    status: failing
+    risk: P2
+    verify: python -m pytest -m live tests/live/test_h3_step_sweep.py

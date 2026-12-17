@@ -1,0 +1,32 @@
+epic: e09
+title: H3 structured prompts, sampler quality and native audio
+status: backlog
+release: "0.2.0"
+wsjf: 7.0
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 6
+  risk_reduction: 7
+  job_size: 4
+goal: >
+  Raise MiniMax H3 shot quality to official settings — structured 3-field prompt grammar,
+  res_multistep sampler with configurable steps (default 20) and optional 8-step turbo LoRA — and
+  keep H3 native clip audio in the final mix instead of discarding it.
+stories:
+  - id: e09s01
+    title: Structured H3 prompts and configurable sampler quality settings
+    status: backlog
+    spec: e09s01-h3-prompt-sampler.md
+    tasks: e09s01-tasks.yaml
+    verify: "python -m pytest tests/shoot/test_h3_prompt.py tests/shoot/test_h3_graph.py"
+  - id: e09s02
+    title: Native H3 clip audio preserved in the final cut
+    status: backlog
+    spec: e09s02-native-audio.md
+    tasks: e09s02-tasks.yaml
+    verify: "python -m pytest tests/assemble/test_audio_mux.py tests/assemble/test_concat.py tests/assemble/test_title_card.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - a live step sweep compares 4-step baseline, turbo LoRA and 20-step output
+  - the final cut mixes native clip audio with the music bed without duplicating dialogue

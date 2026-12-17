@@ -11,6 +11,7 @@ epics:
   e06: done
   e07: done
   e08: done
+  e09: backlog
 stories:
   e01s01:
     status: done
@@ -64,6 +65,14 @@ stories:
     status: done
     epic: e08
     title: Status command for a movie workspace
+  e09s01:
+    status: backlog
+    epic: e09
+    title: Structured H3 prompts and configurable sampler quality settings
+  e09s02:
+    status: backlog
+    epic: e09
+    title: Native H3 clip audio preserved in the final cut
 development_status:
   e01s01: done
   e01s02: done
@@ -78,3 +87,5 @@ development_status:
   e06s02: done
   e07s01: done
   e08s01: done
+  e09s01: backlog
+  e09s02: backlog

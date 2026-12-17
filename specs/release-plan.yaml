@@ -121,3 +121,16 @@ epics:
       job_size: 3
     stories:
       - e08s01
+  - id: e09
+    title: H3 structured prompts, sampler quality and native audio
+    file: epics/e09-h3-quality-audio/epic.yaml
+    capsule_dir: epics/e09-h3-quality-audio
+    wsjf: 7.0
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 6
+      risk_reduction: 7
+      job_size: 4
+    stories:
+      - e09s01
+      - e09s02
