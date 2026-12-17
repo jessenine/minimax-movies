@@ -38,6 +38,11 @@ workspace_facts:
   - specs/execution-status.yaml is the sole source of truth for story status.
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
+next_step:
+  id: e01s03
+  action: build source material intake from files and links (minimax_movies/sources + CLI sources ingest/drop/anchors)
+  command: "python -m pytest tests/sources/test_source_schema.py tests/sources/test_ingest.py tests/sources/test_unresolved_sources.py tests/sources/test_anchor_proposal.py"
+  pass_criterion: all four task verify commands exit 0; unresolved sources block brief check and dropped sources unblock it
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -49,6 +54,7 @@ handoff:
     AGENTS.md/CLAUDE.md routing, example brief provenance) with develop-tdd on branch
     feat/e01s02-interview-playbook-guards; then e01s03 source intake
   blockers: none
+  drns: DECIDED e01s02 build - guard tests only, no new scope
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

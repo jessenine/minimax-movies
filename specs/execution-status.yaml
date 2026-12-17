@@ -16,7 +16,7 @@ stories:
     epic: e01
     title: Interview engine and brief contract
   e01s02:
-    status: backlog
+    status: done
     epic: e01
     title: Interview playbook and example brief
   e01s03:
@@ -61,7 +61,7 @@ stories:
     title: Overflow routing and vision backend fallback
 development_status:
   e01s01: done
-  e01s02: backlog
+  e01s02: done
   e01s03: backlog
   e02s01: backlog
   e03s01: backlog

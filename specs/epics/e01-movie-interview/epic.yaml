@@ -21,7 +21,7 @@ stories:
     verify: "python -m pytest tests/interview/test_question_bank.py tests/interview/test_brief.py tests/interview/test_interview_cli.py"
   - id: e01s02
     title: Interview playbook and example brief
-    status: backlog
+    status: done
     spec: e01s02-interview-playbook.md
     tasks: e01s02-tasks.yaml
     verify: "python -m pytest tests/interview/test_playbook_refs.py tests/interview/test_example_brief_provenance.py"
