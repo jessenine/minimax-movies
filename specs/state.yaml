@@ -42,17 +42,17 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: release-0.1.0
+  id: release-0.1.0-verified
   action: >-
-    0.1.0 epics e01-e07 are done and the full live end-to-end run of movies/tiny-robot-mars
-    completed on cruisah: doctor -> plan -> storyboard -> shoot --qa -> music -> assemble wrote
-    final/tiny-robot-mars.mp4 (31.5 s = 30 s shots + 1.5 s title card, 4 shots s01-s04, music bed +
-    s04 dialogue at 24.5 s, h264 1280x704 24 fps + aac, ffprobe gate passed, allow_partial false).
-    s03 was re-rendered under polished quality_mode: take 1 failed QA (same seed clip), take 2
-    (seed 2236) passed on DeepSeek 1214. Remaining optional gap: the `status` CLI verb described
-    in AGENTS.md step 11 is not implemented (no story claims it).
-  command: "python -m pytest && bash scripts/validate-specs-yaml.sh && bash scripts/golden-g12-status-consistency.sh"
-  pass_criterion: suite + spec gates green; final cut probed with planned duration and streams
+    0.1.0 verification is green on 2026-12-17 - pytest 358 passed 5 live skipped;
+    validate-specs-yaml OK; golden-g12 status consistency PASS; audit-compliance dry-run 204 PASS
+    0 FAIL (100%); plan-consistency-check PASS for all seven epic capsules e01-e07; live e2e final
+    cut movies/tiny-robot-mars/final/tiny-robot-mars.mp4 probed (mp4, 31.5 s, h264 1280x704 24 fps +
+    aac, sha256 b8029ed1f9f5a382...). Remaining open decisions are new scope, not declared work -
+    implement the missing `status` CLI verb from AGENTS.md step 11, and/or tag/cut the 0.1.0
+    release.
+  command: "python -m pytest && bash scripts/validate-specs-yaml.sh && bash scripts/golden-g12-status-consistency.sh && bash scripts/audit-compliance.sh specs/verifications/features --dry-run"
+  pass_criterion: all release gate commands exit 0; no story remains in_progress or backlog
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired

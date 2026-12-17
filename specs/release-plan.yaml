@@ -8,7 +8,7 @@ release:
     animates the approved storyboard stills, MiniMax Music 3 provides the bed, and ffmpeg assembles
     a final mp4 proven by ffprobe. jix-omen helps with overflow stills and last-resort vision QA
     when the local vision lanes are down.
-updated: 2026-12-16
+updated: 2026-12-17
 # Post-1.0 (explicitly deferred by the owner): documents the web UI scope in specs/product/ROADMAP.md
 after_1_0:
   - web UI: interview form with source upload, storyboard review, production board, cut viewer
