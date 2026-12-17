@@ -1,6 +1,6 @@
 epic: e05
 title: MiniMax H3 shot render and QA
-status: in_progress
+status: done
 release: "0.1.0"
 wsjf: 6.0
 wsjf_breakdown:
@@ -21,7 +21,7 @@ stories:
     verify: "python -m pytest tests/shoot/test_h3_graph.py tests/shoot/test_shoot_run.py tests/shoot/test_clip_probe.py"
   - id: e05s02
     title: Shot QA and bounded retry
-    status: backlog
+    status: done
     spec: e05s02-shot-qa-retry.md
     tasks: e05s02-tasks.yaml
     verify: "python -m pytest tests/qa/test_contact_sheet.py tests/qa/test_vision_judge.py tests/qa/test_retry_policy.py"

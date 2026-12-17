@@ -1,4 +1,4 @@
-"""Shot runner: submit MiniMax H3 graphs sequentially, download clips and gate them."""
+"""Shot runner: submit MiniMax H3 graphs sequentially, download clips, gate and QA them."""
 
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ from minimax_movies.brief import load_brief
 from minimax_movies.comfy.capability import probe_capabilities
 from minimax_movies.comfy.client import ComfyClient
 from minimax_movies.comfy.workers import WorkersConfig
-from minimax_movies.errors import CapabilityError, ClipProbeError, ShootError, WorkerError
+from minimax_movies.errors import ClipProbeError, QaUnavailable, ShootError, WorkerError
+from minimax_movies.qa import retry as qa_retry
+from minimax_movies.qa import vision as qa_vision
 from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
 from minimax_movies.storyboard.stills import load_sources_manifest
 
@@ -107,8 +109,14 @@ def run_shots(
     force: bool = False,
     only: str | None = None,
     clip_probe_fn: Callable[[Path, dict], dict] | None = None,
+    qa: bool = False,
+    qa_strict: bool = False,
+    qa_judge: Callable[[dict, Path], dict] | None = None,
+    qa_transport: Callable[[str, dict, float], dict] | None = None,
+    qa_backends: list[dict] | None = None,
+    qa_frame_run: Callable[[list[str]], tuple[int, str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Render each planned shot to shots/<shot-id>/clip.mp4 and shot.json."""
+    """Render each planned shot to shots/<shot-id>/clip.mp4 and shot.json (optionally with QA)."""
     movie = Path(movie_dir)
     plan_path = movie / "plan.yaml"
     brief_path = movie / "brief.yaml"
@@ -148,6 +156,7 @@ def run_shots(
     slug = str((brief.get("movie") or {}).get("slug") or movie.name)
     retry_limit = int(config.render_defaults.get("retry_on_worker_error", 1))
     max_attempts = 1 + max(0, retry_limit)
+    quality_mode = str((brief.get("deliverable") or {}).get("quality_mode") or "draft")
 
     results: list[dict[str, Any]] = []
     for shot in shots:
@@ -210,71 +219,196 @@ def run_shots(
                     f"shot {shot_id}: upload of still failed: {exc}", shot_id
                 ) from exc
 
-        graph = build_h3_graph(
-            shot,
-            still_name,
-            capability,
-            config.render_defaults,
-            reference_images=uploaded_refs or None,
-        )
+        base_seed = int(shot.get("seed") or 0)
 
-        attempts = 0
-        prompt_id: str | None = None
-        data: bytes | None = None
-        while attempts < max_attempts:
-            attempts += 1
-            try:
-                prompt_id = client.submit(graph, client_id=f"shoot-{slug}-{shot_id}")
-                record = client.wait(prompt_id)
-                filename, subfolder, folder_type = _extract_video_output(record, shot_id)
-                data = client.download(
-                    filename, subfolder=subfolder, folder_type=folder_type
-                )
-            except WorkerError as exc:
-                if attempts < max_attempts:
-                    print(
-                        f"shoot: attempt {attempts} for {shot_id} failed ({exc}); retrying"
+        def build_graph_for(take_seed: int) -> dict:
+            shot_for_take = dict(shot)
+            shot_for_take["seed"] = take_seed
+            return build_h3_graph(
+                shot_for_take,
+                still_name,
+                capability,
+                config.render_defaults,
+                reference_images=uploaded_refs or None,
+            )
+
+        def render_take(take_seed: int) -> tuple[str, bytes, int]:
+            graph = build_graph_for(take_seed)
+            attempts_local = 0
+            prompt_id: str | None = None
+            while attempts_local < max_attempts:
+                attempts_local += 1
+                try:
+                    prompt_id = client.submit(graph, client_id=f"shoot-{slug}-{shot_id}")
+                    record = client.wait(prompt_id)
+                    filename, subfolder, folder_type = _extract_video_output(record, shot_id)
+                    data = client.download(
+                        filename, subfolder=subfolder, folder_type=folder_type
                     )
-                    continue
-                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
-                print(f"shoot: failed {shot_id} after {attempts} attempts: {exc}")
-                raise ShootError(
-                    f"shot {shot_id}: failed after {attempts} attempt(s): {exc}", shot_id
-                ) from exc
-            except ShootError as exc:
-                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
+                except WorkerError as exc:
+                    if attempts_local < max_attempts:
+                        print(
+                            f"shoot: attempt {attempts_local} for {shot_id} failed ({exc}); retrying"
+                        )
+                        continue
+                    _write_failed_meta(
+                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id
+                    )
+                    print(f"shoot: failed {shot_id} after {attempts_local} attempts: {exc}")
+                    raise ShootError(
+                        f"shot {shot_id}: failed after {attempts_local} attempt(s): {exc}",
+                        shot_id,
+                    ) from exc
+                except ShootError as exc:
+                    _write_failed_meta(
+                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id
+                    )
+                    raise
+                if not data:
+                    error = ShootError(
+                        f"shot {shot_id}: worker returned a zero-byte clip", shot_id
+                    )
+                    _write_failed_meta(
+                        meta_path, shot_id, config, shot, attempts_local, str(error), prompt_id
+                    )
+                    raise error
+                return prompt_id or "", data, attempts_local
+            raise ShootError(f"shot {shot_id}: worker retry budget exhausted", shot_id)
+
+        if not qa:
+            prompt_id, data, attempts = render_take(base_seed)
+            _atomic_write_bytes(clip_path, data)
+            digest = _sha256(data)
+            try:
+                clip_info = clip_probe_fn(clip_path, shot) or {}
+            except ClipProbeError as exc:
+                _write_failed_meta(
+                    meta_path, shot_id, config, shot, attempts, str(exc), prompt_id
+                )
                 raise
-            if not data:
-                error = ShootError(f"shot {shot_id}: worker returned a zero-byte clip", shot_id)
-                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(error), prompt_id)
-                raise error
-            break
+            meta = {
+                "schema_version": 1,
+                "shot": shot_id,
+                "prompt_id": prompt_id,
+                "worker": worker_name,
+                "seed": base_seed,
+                "attempts": attempts,
+                "duration": shot.get("duration_seconds"),
+                "file": f"shots/{shot_id}/clip.mp4",
+                "digest": digest,
+                "status": "done",
+                "engine": engine,
+                "clip": clip_info,
+            }
+            _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
+            results.append({"shot": shot_id, "status": "done", "meta": meta})
+            print(f"shoot: rendered {shot_id} ({prompt_id}, {attempts} attempt(s))")
+            continue
 
-        assert data is not None
-        _atomic_write_bytes(clip_path, data)
-        digest = _sha256(data)
-        try:
-            clip_info = clip_probe_fn(clip_path, shot)
-        except ClipProbeError as exc:
-            _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
-            raise
-
-        meta = {
+        # --- QA path -------------------------------------------------------
+        meta: dict[str, Any] = {
             "schema_version": 1,
             "shot": shot_id,
-            "prompt_id": prompt_id,
+            "prompt_id": None,
             "worker": worker_name,
-            "seed": shot.get("seed"),
-            "attempts": attempts,
+            "seed": base_seed,
+            "attempts": 0,
             "duration": shot.get("duration_seconds"),
             "file": f"shots/{shot_id}/clip.mp4",
-            "digest": digest,
+            "digest": None,
             "status": "done",
             "engine": engine,
-            "clip": clip_info or {},
+            "clip": {},
         }
+        recorded_attempts: list[dict[str, Any]] = []
+        last_clip_info: dict[str, Any] = {}
+
+        def run_take(take_number: int, take_seed: int) -> dict[str, Any]:
+            prompt_id, data, work_attempts = render_take(take_seed)
+            _atomic_write_bytes(clip_path, data)
+            digest = _sha256(data)
+            shot_for_take = dict(shot)
+            shot_for_take["seed"] = take_seed
+            try:
+                clip_info = clip_probe_fn(clip_path, shot_for_take) or {}
+            except ClipProbeError as exc:
+                _write_failed_meta(
+                    meta_path, shot_id, config, shot, work_attempts, str(exc), prompt_id
+                )
+                raise
+            nonlocal last_clip_info
+            last_clip_info = clip_info
+            frames_info = qa_vision.prepare_qa_frames(
+                movie, shot_for_take, clip_path, run=qa_frame_run
+            )
+            contact_abs = movie / frames_info["contact_sheet"]
+            try:
+                if qa_judge is not None:
+                    verdict_record = qa_judge(shot_for_take, contact_abs)
+                else:
+                    verdict_record = qa_vision.judge_shot(
+                        shot_for_take,
+                        contact_abs,
+                        backends=qa_backends,
+                        transport=qa_transport,
+                    )
+                payload = {
+                    "verdict": verdict_record.get("verdict"),
+                    "reason": str(verdict_record.get("reason") or ""),
+                    "backend": verdict_record.get("backend"),
+                    "errors": list(verdict_record.get("errors") or []),
+                    "attempted_backends": list(
+                        verdict_record.get("attempted_backends") or []
+                    ),
+                }
+            except QaUnavailable as exc:
+                payload = {
+                    "verdict": "qa_unavailable",
+                    "reason": str(exc),
+                    "backend": None,
+                    "errors": list(getattr(exc, "errors", [])),
+                    "attempted_backends": list(getattr(exc, "backends", [])),
+                }
+            return {
+                "prompt_id": prompt_id,
+                "verdict": payload["verdict"],
+                "reason": payload["reason"],
+                "backend": payload["backend"],
+                "errors": payload["errors"],
+                "attempted_backends": payload["attempted_backends"],
+                "contact_sheet": frames_info["contact_sheet"],
+                "frames": frames_info["frames"],
+                "clip_digest": digest,
+                "worker_attempts": work_attempts,
+            }
+
+        def on_attempt(attempt: dict[str, Any]) -> None:
+            recorded_attempts.append(dict(attempt))
+            qa_meta = meta.get("qa") if isinstance(meta.get("qa"), dict) else {}
+            meta["qa"] = qa_meta
+            qa_meta["quality_mode"] = quality_mode
+            qa_meta["attempts"] = list(recorded_attempts)
+            qa_meta["frames"] = list(attempt.get("frames") or [])
+            qa_meta["contact_sheet"] = attempt.get("contact_sheet")
+            meta["prompt_id"] = attempt.get("prompt_id")
+            meta["digest"] = attempt.get("clip_digest")
+            meta["attempts"] = int(attempt.get("worker_attempts") or 1)
+            meta["clip"] = last_clip_info
+            _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
+
+        retry_result = qa_retry.run_with_retries(
+            quality_mode=quality_mode,
+            base_seed=base_seed,
+            run_take=run_take,
+            on_attempt=on_attempt,
+        )
+        qa_retry.record_retry_result(meta, retry_result)
+        meta["clip"] = last_clip_info
         _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
-        results.append({"shot": shot_id, "status": "done", "meta": meta})
-        print(f"shoot: rendered {shot_id} ({prompt_id}, {attempts} attempt(s))")
+        results.append({"shot": shot_id, "status": meta["status"], "meta": meta})
+        print(
+            f"shoot: {meta['status']} {shot_id} "
+            f"(qa {meta['qa']['status']}, {len(retry_result['takes'])} take(s))"
+        )
 
     return {"schema_version": 1, "movie": slug, "shots": results}

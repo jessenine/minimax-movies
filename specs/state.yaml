@@ -39,10 +39,10 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e05s02
-  action: build shot QA (5-frame ffmpeg contact sheet, vision judge chain DeepSeek 1214 -> Qwen4 -> jix-omen Ollama, bounded retry draft/polished, shoot --qa)
-  command: "python -m pytest tests/qa/test_contact_sheet.py tests/qa/test_vision_judge.py tests/qa/test_retry_policy.py"
-  pass_criterion: contact sheet sampling, strict JSON verdict parsing and backend failover tests pass; retry policy seeds and qa_unavailable semantics pass; live vision judge smoke gets a parsed verdict
+  id: e06s01
+  action: build final cut assembly (normalize/concat clips in plan order, title/credits cards, audio mux, subtitles, final ffprobe gate, manifest)
+  command: "python -m pytest tests/assemble/test_concat.py tests/assemble/test_title_card.py tests/assemble/test_audio_mux.py tests/assemble/test_final_probe.py"
+  pass_criterion: concat/normalize tests with injected ffmpeg args pass; cards+manifest recorded; required audio failure names file; ffprobe gate fails on mismatch naming expected/actual
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -55,11 +55,12 @@ handoff:
     - e03s01 (worker config loader, ComfyUI HTTP client, typed errors, doctor --live) DONE - 25 tests
     - e03s02 (live capability probe + doctor --live --write) DONE
     - e04s01 (storyboard stills) DONE - 29 tests
-    - e05s01 (shoot: h3_graph golden graph with ContextWindows for >124 frames + ImageToVideo/ReferenceToVideo, runner resume/--only/retry with shot.json, ffprobe clip gate) DONE - 33 new tests (227 total, 2 live skipped); live cruisah H3 smoke rendered 90-frame clip at 384x224 3.75s and passed probe; branch feat/e05s01-h3-shot merged to main
+    - e05s01 (shoot: H3 graph + runner + clip probe) DONE - 33 tests
+    - e05s02 (shot QA: ffmpeg 5-frame contact sheet, DeepSeek 1214 -> Qwen4 -> jix-omen judge chain with strict JSON verdict parsing and failover, draft 1/polished 3 retry policy with seed+1000 derives, shoot --qa/--qa-strict, qa_unavailable terminal never pass) DONE - 37 new tests (264 total, 3 live skipped); live vision judge got parsed verdict from DeepSeek 1214 lane; branch feat/e05s02-shot-qa merged to main
   next: >-
-    build e05s02 (shot QA contact sheet, vision judge chain, bounded retry, shoot --qa) with develop-tdd on branch feat/e05s02-shot-qa
+    build e06s01 (normalize/concat shots, title/credits cards, audio mux, subtitles, ffprobe final gate) with develop-tdd on branch feat/e06s01-final-cut
   blockers: none
-  drns: e05s01 done (shoot stage, 33 passed, 227 total; live H3 shot ok)
+  drns: e05s02 done (shot QA, 37 passed, 264 total; live vision judge ok)
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

@@ -1,13 +1,13 @@
 release: 0.1.0
 updated: 2026-12-16
-active_epic: e05
+active_epic: e06
 active_story: null
 epics:
   e01: done
   e02: done
   e03: done
   e04: done
-  e05: in_progress
+  e05: done
   e06: backlog
   e07: backlog
 stories:
@@ -44,7 +44,7 @@ stories:
     epic: e05
     title: MiniMax H3 image-to-video shot render
   e05s02:
-    status: backlog
+    status: done
     epic: e05
     title: Shot QA and bounded retry
   e06s01:
@@ -68,7 +68,7 @@ development_status:
   e03s02: done
   e04s01: done
   e05s01: done
-  e05s02: backlog
+  e05s02: done
   e06s01: backlog
   e06s02: backlog
   e07s01: backlog

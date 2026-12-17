@@ -16,11 +16,25 @@ class SourceError(Exception):
 class QaUnavailable(Exception):
     """Every vision backend failed or returned an unusable reply."""
 
-    def __init__(self, backends: list[str], message: str | None = None) -> None:
+    def __init__(
+        self,
+        backends: list[str],
+        message: str | None = None,
+        errors: list[dict] | None = None,
+    ) -> None:
         self.backends = list(backends)
+        self.errors = list(errors or [])
         super().__init__(
             message or f"all vision backends failed: {', '.join(self.backends) or 'none'}"
         )
+
+
+class QaError(Exception):
+    """Shot QA could not sample frames or apply the retry policy; ``shot`` names the shot."""
+
+    def __init__(self, message: str, shot: str | None = None) -> None:
+        self.shot = shot
+        super().__init__(message)
 
 
 class WorkerError(Exception):

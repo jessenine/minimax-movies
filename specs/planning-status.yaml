@@ -34,4 +34,4 @@ checklist:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
-next_action: kickoff-branch feat/e05s02-shot-qa then develop-tdd on e05s02 (shot QA contact sheet, vision judge chain, bounded retry); e05s01 (H3 graph + runner + clip probe) is done
+next_action: kickoff-branch feat/e06s01-final-cut then develop-tdd on e06s01 (normalize/concat shots, title/credits cards, audio mux, subtitles, ffprobe final gate); epics e01-e05 are done

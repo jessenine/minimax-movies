@@ -2,12 +2,12 @@ story: e05s02
 story_id: e05s02
 epic: e05
 title: Shot QA and bounded retry
-status: failing
+status: passing
 spec: e05s02-shot-qa-retry.md
 tasks:
   - id: t01
     title: Frame sampling and QA contact sheet per shot
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/qa/vision.py samples five frames with ffmpeg from a clip and tiles them
@@ -16,7 +16,7 @@ tasks:
 
   - id: t02
     title: Vision judge backend chain and verdict parsing
-    status: failing
+    status: passing
     risk: P1
     detail: >
       The judge reads vision_qa.backends from config/workers.yaml and tries local DeepSeek 1214,
@@ -27,7 +27,7 @@ tasks:
 
   - id: t03
     title: Retry policy and shot status transitions
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/qa/retry.py enforces the quality_mode budget (draft 1 take, polished 3),
@@ -37,7 +37,7 @@ tasks:
 
   - id: t04
     title: Live vision judge smoke
-    status: failing
+    status: passing
     risk: P2
     detail: >
       A -m live test sends a contact sheet with a shot intent to the vision chain and asserts a

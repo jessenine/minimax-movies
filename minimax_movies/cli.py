@@ -11,6 +11,7 @@ from minimax_movies.brief import BriefError, brief_digest, check_brief, load_bri
 from minimax_movies.errors import (
     CapabilityError,
     ClipProbeError,
+    QaError,
     QaUnavailable,
     ShootError,
     SourceError,
@@ -82,6 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
     shoot.add_argument("movie_dir", help="movie folder containing plan.yaml, storyboard/ and capabilities.json")
     shoot.add_argument("--force", action="store_true", help="re-render shots even when shot.json digest matches")
     shoot.add_argument("--only", default=None, help="render only this shot id (e.g. s02)")
+    shoot.add_argument("--qa", action="store_true", help="run vision QA contact sheet + judge and bounded retry after each download")
+    shoot.add_argument("--qa-strict", action="store_true", help="exit non-zero when QA is unavailable for any shot")
     shoot.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
     return parser
@@ -369,8 +372,32 @@ def _shoot(args: argparse.Namespace) -> int:
     if args.url:
         client.base_url = args.url.rstrip("/")
     result = run_shots(
-        args.movie_dir, client, cfg, force=args.force, only=args.only
+        args.movie_dir,
+        client,
+        cfg,
+        force=args.force,
+        only=args.only,
+        qa=args.qa,
+        qa_strict=args.qa_strict,
     )
+    if args.qa:
+        unavailable = [e for e in result["shots"] if e.get("status") == "qa_unavailable"]
+        qa_failed = [e for e in result["shots"] if e.get("status") == "qa_failed"]
+        for entry in unavailable:
+            meta = entry.get("meta") or {}
+            qa_meta = meta.get("qa") or {}
+            tried = ", ".join(qa_meta.get("attempted_backends") or [])
+            print(
+                f"warning: shot {entry['shot']} status qa_unavailable "
+                f"(backends tried: {tried or 'none'})",
+                file=sys.stderr,
+            )
+        for entry in qa_failed:
+            print(f"warning: shot {entry['shot']} status qa_failed", file=sys.stderr)
+        if args.qa_strict and unavailable:
+            names = ", ".join(e["shot"] for e in unavailable)
+            print(f"error: QA unavailable for shot(s): {names}", file=sys.stderr)
+            return 1
     print(
         f"shoot: {len(result['shots'])} shot(s) ready in {Path(args.movie_dir) / 'shots'}"
     )
@@ -417,6 +444,7 @@ def main(argv: list[str] | None = None) -> int:
         StoryboardError,
         ShootError,
         ClipProbeError,
+        QaError,
         FileNotFoundError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
