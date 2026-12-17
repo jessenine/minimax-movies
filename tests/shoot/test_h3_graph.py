@@ -24,6 +24,32 @@ def _by_class(graph: dict) -> dict[str, list[tuple[str, dict]]]:
     return grouped
 
 
+def test_golden_h3_graph_dimensions_are_multiples_of_32(movie_dir):
+    shot = _shot(movie_dir)
+    assert shot["width"] % 32 == 0 and shot["height"] % 32 == 0
+
+
+def test_h3_graph_rejects_shot_off_the_32px_grid(movie_dir):
+    shot = _shot(movie_dir)
+    shot["height"] = 720
+    cfg = load_workers_config()
+    with pytest.raises(ShootError) as exc:
+        build_h3_graph(shot, "s01.png", capability_snapshot(), cfg.render_defaults)
+    message = str(exc.value)
+    assert "shot s01" in message
+    assert "32" in message and "720" in message
+    assert "1280x704" in message
+
+
+def test_h3_graph_rejects_shot_width_off_the_32px_grid(movie_dir):
+    shot = _shot(movie_dir)
+    shot["width"] = 801
+    cfg = load_workers_config()
+    with pytest.raises(ShootError) as exc:
+        build_h3_graph(shot, "s01.png", capability_snapshot(), cfg.render_defaults)
+    assert "801" in str(exc.value)
+
+
 def test_golden_h3_image_to_video_graph(movie_dir):
     cfg = load_workers_config()
     shot = _shot(movie_dir)  # 8 s at 24 fps = 192 frames (> one 124-frame window)

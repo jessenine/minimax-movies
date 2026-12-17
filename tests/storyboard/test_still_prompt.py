@@ -223,7 +223,7 @@ def test_build_still_graph_uses_capability_names(fake_comfy, brief, plan):
     assert job.prompt in texts
     assert job.negative in texts
     latent = by_class[model["nodes"]["latent_image"]][0]["inputs"]
-    assert latent["width"] == 1280 and latent["height"] == 720
+    assert latent["width"] == 1280 and latent["height"] == 704
     noise = by_class[model["nodes"]["noise"]][0]["inputs"]
     assert noise["noise_seed"] == job.seed
     save = by_class[model["nodes"]["save_image"]][0]["inputs"]

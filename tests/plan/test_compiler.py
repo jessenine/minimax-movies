@@ -49,7 +49,8 @@ def test_plan_top_level_and_shot_shape(brief, bank):
     assert plan["engine"] == "minimax-h3-image-to-video"
     assert plan["total_duration_seconds"] == 30
     assert plan["format"]["aspect_ratio"] == "16:9"
-    assert plan["format"]["resolution"] == "1280x720"
+    assert plan["format"]["resolution"] == "1280x704"
+    assert plan["format"]["requested_resolution"] == "1280x720"
     assert plan["format"]["fps"] == 24
     assert len(plan["brief_digest"]) == 64
     shots = plan["shots"]
@@ -60,11 +61,31 @@ def test_plan_top_level_and_shot_shape(brief, bank):
         for field in REQUIRED_SHOT_FIELDS:
             assert field in shot, f"{shot['id']} missing {field}"
         assert shot["engine"] == brief["render"]["engine"]
-        assert shot["width"] == 1280 and shot["height"] == 720
+        assert shot["width"] == 1280 and shot["height"] == 704
+        assert shot["width"] % 32 == 0 and shot["height"] == 22 * 32
         assert shot["fps"] == 24
         assert shot["music_cue"] == "main-theme"
         assert isinstance(shot["audio"], dict)
         assert "dialogue" in shot["audio"] and "sfx" in shot["audio"]
+
+
+def test_plan_snaps_dimensions_down_to_the_minimax_h3_32px_grid(brief, bank):
+    brief["format"]["resolution"] = "1345x731"
+    plan = compile_plan(brief, bank)
+    assert plan["format"]["requested_resolution"] == "1345x731"
+    assert plan["format"]["resolution"] == "1344x704"
+    for shot in plan["shots"]:
+        assert shot["width"] % 32 == 0 and shot["height"] % 32 == 0
+        assert shot["width"] <= 1345 and shot["height"] <= 731
+
+
+def test_plan_keeps_grid_aligned_resolution_unchanged(brief, bank):
+    brief["format"]["resolution"] = "384x224"
+    plan = compile_plan(brief, bank)
+    assert plan["format"]["resolution"] == "384x224"
+    assert plan["format"]["requested_resolution"] == "384x224"
+    for shot in plan["shots"]:
+        assert shot["width"] == 384 and shot["height"] == 224
 
 
 def test_durations_sum_within_one_second_and_respect_caps(brief, bank):
