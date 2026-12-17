@@ -39,10 +39,10 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e01s03
-  action: build source material intake from files and links (minimax_movies/sources + CLI sources ingest/drop/anchors)
-  command: "python -m pytest tests/sources/test_source_schema.py tests/sources/test_ingest.py tests/sources/test_unresolved_sources.py tests/sources/test_anchor_proposal.py"
-  pass_criterion: all four task verify commands exit 0; unresolved sources block brief check and dropped sources unblock it
+  id: e02s01
+  action: build the deterministic brief-to-shot plan compiler and plan.md storyboard script
+  command: "python -m pytest tests/plan/test_compiler.py tests/plan/test_determinism.py tests/plan/test_plan_cli.py tests/plan/test_example_brief.py"
+  pass_criterion: all four task verify commands exit 0; example brief compiles within runtime and twice byte-identical
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -50,11 +50,10 @@ handoff:
     - interview playbook + movie loop docs + filled example brief + post-1.0 roadmap (web UI)
     - e01s01 (interview engine and brief contract) DONE - 57 tests green (question bank loader/ask_when/defaults, brief schema + dotted access + gap report + digest, CLI interview next/answer/summary + brief check); branch feat/e01s01-interview-engine merged to main in commit 'feat(interview): green ...'
   next: >-
-    build e01s02 (interview playbook guard tests: docs/INTERVIEW_PLAYBOOK.md slot coverage,
-    AGENTS.md/CLAUDE.md routing, example brief provenance) with develop-tdd on branch
-    feat/e01s02-interview-playbook-guards; then e01s03 source intake
+    build e02s01 (brief-to-shot plan compiler: minimax_movies/plan/compiler.py + plan CLI +
+    plan.md storyboard script) with develop-tdd on branch feat/e02s01-plan-compiler
   blockers: none
-  drns: DECIDED e01s02 build - guard tests only, no new scope
+  drns: e01s02 done (guard tests, 13 passed); e01s03 done (source intake, 29 passed)
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

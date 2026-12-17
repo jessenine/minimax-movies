@@ -1,6 +1,6 @@
 epic: e01
 title: Movie interview and brief
-status: in_progress
+status: done
 release: "0.1.0"
 wsjf: 9.0
 wsjf_breakdown:
@@ -27,7 +27,7 @@ stories:
     verify: "python -m pytest tests/interview/test_playbook_refs.py tests/interview/test_example_brief_provenance.py"
   - id: e01s03
     title: Source material intake from files and links
-    status: backlog
+    status: done
     spec: e01s03-source-intake.md
     tasks: e01s03-tasks.yaml
     verify: "python -m pytest tests/sources/test_source_schema.py tests/sources/test_ingest.py tests/sources/test_unresolved_sources.py tests/sources/test_anchor_proposal.py"

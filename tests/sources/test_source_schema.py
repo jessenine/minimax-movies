@@ -24,7 +24,7 @@ def example():
     return load_brief(EXAMPLE)
 
 
-def test_source_slots_accept_local_paths_and_http_urls(example):
+def test_source_slots_accept_local_paths_and_http_urls(example, bank):
     b = copy.deepcopy(example)
     set_path(b, "look.reference_files", ["C:/refs/mood.png", "https://example.com/mood.png"])
     set_path(b, "characters[0].reference_files", [r"C:\refs\pip.png"])

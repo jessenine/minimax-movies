@@ -1,0 +1,37 @@
+story_id: e01s03
+verified_at: "2026-12-16T21:50:00Z"
+verifier: develop-tdd + manual verification script
+risk: P1
+branch: feat/e01s03-source-intake
+phases:
+  task_verify:
+    - task: t01
+      command: "python -m pytest tests/sources/test_source_schema.py"
+      exit_code: 0
+      note: "8 passed"
+    - task: t02
+      command: "python -m pytest tests/sources/test_ingest.py"
+      exit_code: 0
+      note: "5 passed (fake HTTP server, local copies, hash/size, idempotent rerun, changed file, large note)"
+    - task: t03
+      command: "python -m pytest tests/sources/test_unresolved_sources.py"
+      exit_code: 0
+      note: "7 passed (missing local, dropped source unblocks, unsupported type, failed download, bad scheme)"
+    - task: t04
+      command: "python -m pytest tests/sources/test_anchor_proposal.py"
+      exit_code: 0
+      note: "9 passed (anchors from reference image, bullet parsing, provenance + backend log, QaUnavailable, vision chain order/4-image cap/fallthrough)"
+  tests:
+    passed: true
+    command: "python -m pytest"
+    note: "99 passed"
+  manual_script:
+    passed: true
+    steps:
+      - "sources ingest on a movie with a local character reference: src-001-pip.png copied, manifest written, brief passes"
+      - "sources ingest with a missing local file: exit 1, unresolved src-00x recorded with reason"
+      - "brief check: exit 1 listing the unresolved origin"
+      - "sources drop <movie> <id>: status dropped, brief check exits 0"
+  red_green:
+    red_commit: "41ec49c test(sources): red - source intake and anchor proposal tests (e01s03)"
+    green_commit: "feat(sources): green - source intake and anchor proposals (e01s03)"

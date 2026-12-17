@@ -364,6 +364,9 @@ def check_brief(brief: dict, bank: QuestionBank) -> list[str]:
     for source in brief.get("sources") or []:
         if not isinstance(source, dict):
             continue
+        for field in ("id", "origin", "status"):
+            if not source.get(field):
+                gaps.append(f"source entry missing required field '{field}': {source!r}")
         status = source.get("status")
         if status not in SOURCE_STATUSES:
             gaps.append(f"invalid source status for {source.get('id')}: {status!r}")

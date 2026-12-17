@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from minimax_movies.brief import BriefError, check_brief, load_brief, write_brief
+from minimax_movies.errors import QaUnavailable, SourceError
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
 
@@ -38,6 +39,18 @@ def build_parser() -> argparse.ArgumentParser:
     bsub = brief.add_subparsers(dest="brief_command")
     p_check = bsub.add_parser("check", help="validate a brief; exit 1 and list every gap")
     p_check.add_argument("brief", help="path to movies/<slug>/brief.yaml")
+
+    sources = sub.add_parser("sources", help="source material intake (files and links)")
+    ssub = sources.add_subparsers(dest="sources_command")
+    p_ingest = ssub.add_parser("ingest", help="copy local files / download links into sources/")
+    p_ingest.add_argument("movie_dir", help="movie folder containing brief.yaml")
+    p_drop = ssub.add_parser("drop", help="mark a source dropped so it no longer blocks the brief")
+    p_drop.add_argument("movie_dir", help="movie folder containing brief.yaml")
+    p_drop.add_argument("source_id", help="source id, e.g. src-001")
+    p_anchors = ssub.add_parser("anchors", help="propose appearance anchors from character reference images")
+    p_anchors.add_argument("movie_dir", help="movie folder containing brief.yaml")
+    p_anchors.add_argument("character", help="character name")
+    p_anchors.add_argument("--accept", action="store_true", help="write the proposed anchors to the brief")
 
     return parser
 
@@ -111,6 +124,56 @@ def _brief(args: argparse.Namespace) -> int:
     return 2
 
 
+def _sources(args: argparse.Namespace) -> int:
+    if args.sources_command is None:
+        print("usage: minimax_movies sources {ingest,drop,anchors} <movie_dir>", file=sys.stderr)
+        return 2
+    from minimax_movies.sources import anchors as anchors_mod
+    from minimax_movies.sources import intake as intake_mod
+
+    if args.sources_command == "ingest":
+        entries = intake_mod.ingest(args.movie_dir)
+        unresolved = [e for e in entries if e["status"] == "unresolved"]
+        for entry in entries:
+            if entry["status"] == "ingested":
+                print(
+                    f"ingested {entry['id']} {entry['role']} -> {entry['local']} "
+                    f"({entry['kind']}, {entry['size_bytes']} bytes)"
+                )
+            elif entry["status"] == "dropped":
+                print(f"dropped  {entry['id']} {entry['origin']}")
+            else:
+                print(f"unresolved {entry['id']} {entry['origin']}: {entry['reason']}")
+        if unresolved:
+            print(
+                "unresolved sources block the brief gate; fix them or run `sources drop <movie_dir> <id>`",
+                file=sys.stderr,
+            )
+            return 1
+        print("sources ingest: ok")
+        return 0
+
+    if args.sources_command == "drop":
+        entry = intake_mod.drop_source(args.movie_dir, args.source_id)
+        print(f"dropped {entry['id']} {entry['origin']}")
+        return 0
+
+    if args.sources_command == "anchors":
+        proposal = anchors_mod.propose_anchors(args.movie_dir, args.character)
+        print(f"anchors for {proposal.character} (backend: {proposal.backend}):")
+        for anchor in proposal.anchors:
+            print(f"  - {anchor}")
+        if args.accept:
+            anchors_mod.apply_anchors(
+                args.movie_dir, proposal.character, proposal.anchors, proposal.backend
+            )
+            print("accepted: written to the brief with provenance derived-from-reference")
+        return 0
+
+    print(f"error: unknown sources command: {args.sources_command}", file=sys.stderr)
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -130,7 +193,9 @@ def main(argv: list[str] | None = None) -> int:
             return _interview(args)
         if args.command == "brief":
             return _brief(args)
-    except (BriefError, QuestionBankError, FileNotFoundError) as exc:
+        if args.command == "sources":
+            return _sources(args)
+    except (BriefError, QuestionBankError, SourceError, QaUnavailable, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

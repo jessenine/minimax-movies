@@ -2,12 +2,12 @@ story: e01s03
 story_id: e01s03
 epic: e01
 title: Source material intake from files and links
-status: failing
+status: passing
 spec: e01s03-source-intake.md
 tasks:
   - id: t01
     title: Source slots and sources block in the brief schema
-    status: failing
+    status: passing
     risk: P1
     detail: >
       The brief validator accepts look.reference_files, characters[].reference_files,
@@ -18,7 +18,7 @@ tasks:
 
   - id: t02
     title: Ingest local files and URLs into sources/ with manifest
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/sources/intake.py copies local files or downloads http(s) URLs into
@@ -30,7 +30,7 @@ tasks:
 
   - id: t03
     title: Unresolved sources block the brief gate
-    status: failing
+    status: passing
     risk: P1
     detail: >
       A missing local file, unreachable URL or unsupported type is recorded unresolved with a reason;
@@ -40,7 +40,7 @@ tasks:
 
   - id: t04
     title: Propose character anchors from a reference image
-    status: failing
+    status: passing
     risk: P2
     detail: >
       minimax_movies/sources/anchors.py sends the first ingested character reference image to

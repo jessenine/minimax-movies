@@ -1,9 +1,9 @@
 release: 0.1.0
 updated: 2026-12-16
-active_epic: e01
+active_epic: e02
 active_story: null
 epics:
-  e01: in_progress
+  e01: done
   e02: backlog
   e03: backlog
   e04: backlog
@@ -20,7 +20,7 @@ stories:
     epic: e01
     title: Interview playbook and example brief
   e01s03:
-    status: backlog
+    status: done
     epic: e01
     title: Source material intake from files and links
   e02s01:
@@ -62,7 +62,7 @@ stories:
 development_status:
   e01s01: done
   e01s02: done
-  e01s03: backlog
+  e01s03: done
   e02s01: backlog
   e03s01: backlog
   e03s02: backlog
