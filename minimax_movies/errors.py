@@ -21,3 +21,22 @@ class QaUnavailable(Exception):
         super().__init__(
             message or f"all vision backends failed: {', '.join(self.backends) or 'none'}"
         )
+
+
+class WorkerError(Exception):
+    """A ComfyUI worker failed: HTTP status, rejected graph, transport failure or timeout."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        node: str | None = None,
+        field: str | None = None,
+        prompt_id: str | None = None,
+    ) -> None:
+        self.status = status
+        self.node = node
+        self.field = field
+        self.prompt_id = prompt_id
+        super().__init__(message)

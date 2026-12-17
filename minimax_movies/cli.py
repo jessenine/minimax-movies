@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
-from minimax_movies.errors import QaUnavailable, SourceError
+from minimax_movies.errors import QaUnavailable, SourceError, WorkerError
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
 from minimax_movies.plan.compiler import PlanError, compile_plan, plan_yaml, render_plan_md
@@ -57,6 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     plan_parser.add_argument("target", help="movie folder with brief.yaml, or a brief.yaml file with --out-dir")
     plan_parser.add_argument("--out-dir", help="output folder for a standalone brief (plan.yaml, plan.md)")
     plan_parser.add_argument("--force", action="store_true", help="recompile even when the brief changed since plan.yaml")
+
+    doctor = sub.add_parser("doctor", help="check worker config and live worker health")
+    doctor.add_argument("--live", action="store_true", help="probe the primary ComfyUI worker over HTTP")
+    doctor.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
     return parser
 
@@ -235,6 +239,53 @@ def _plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _doctor(args: argparse.Namespace) -> int:
+    from minimax_movies.comfy.client import ComfyClient
+    from minimax_movies.comfy.workers import WorkerConfigError, load_workers_config
+
+    try:
+        cfg = load_workers_config()
+    except WorkerConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    primary = cfg.primary
+    if not args.live:
+        print(
+            f"doctor: primary {primary.name} {primary.base_url} "
+            f"(role {primary.role}, required_for_release={primary.required_for_release})"
+        )
+        overflow = cfg.overflow
+        if overflow is not None:
+            print(
+                f"doctor: overflow {overflow.name} {overflow.base_url} "
+                f"(required_for_release={overflow.required_for_release})"
+            )
+        print("doctor: offline config ok (use --live to probe the primary worker)")
+        return 0
+
+    client = ComfyClient.from_config(cfg)
+    client.retry = 0  # a health probe should fail fast, not retry
+    if args.url:
+        client.base_url = args.url.rstrip("/")
+    stats = client.system_stats()
+    info = client.object_info()
+    system = stats.get("system") if isinstance(stats.get("system"), dict) else {}
+    devices = stats.get("devices") if isinstance(stats.get("devices"), list) else []
+    device = devices[0] if devices and isinstance(devices[0], dict) else {}
+    version = system.get("comfyui_version") or "unknown"
+    gpu = device.get("name") or "unknown"
+    vram_total = int(device.get("vram_total") or 0)
+    vram_gb = vram_total / (1024 ** 3) if vram_total else 0.0
+    print("doctor: live probe ok")
+    print(f"ComfyUI version: {version}")
+    print(f"GPU: {gpu}")
+    print(f"VRAM: {vram_gb:.1f} GB ({vram_total} bytes total)")
+    print(f"nodes: {len(info)}")
+    print(f"required nodes: {len(primary.required_nodes)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -258,7 +309,9 @@ def main(argv: list[str] | None = None) -> int:
             return _sources(args)
         if args.command == "plan":
             return _plan(args)
-    except (BriefError, QuestionBankError, SourceError, QaUnavailable, PlanError, FileNotFoundError) as exc:
+        if args.command == "doctor":
+            return _doctor(args)
+    except (BriefError, QuestionBankError, SourceError, QaUnavailable, PlanError, WorkerError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

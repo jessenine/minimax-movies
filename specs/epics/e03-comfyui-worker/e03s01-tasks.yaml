@@ -2,12 +2,12 @@ story: e03s01
 story_id: e03s01
 epic: e03
 title: ComfyUI worker client and config
-status: failing
+status: passing
 spec: e03s01-worker-client.md
 tasks:
   - id: t01
     title: Worker config loader
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/comfy/workers.py loads config/workers.yaml, exposes the primary worker
@@ -17,7 +17,7 @@ tasks:
 
   - id: t02
     title: ComfyUI HTTP client with injected transport
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/comfy/client.py builds requests against /system_stats, /object_info,
@@ -27,7 +27,7 @@ tasks:
 
   - id: t03
     title: Typed errors, timeouts and bounded retry
-    status: failing
+    status: passing
     risk: P1
     detail: >
       Non-2xx responses and ComfyUI node_errors become WorkerError(status, node, field);
@@ -37,7 +37,7 @@ tasks:
 
   - id: t04
     title: Live doctor smoke against cruisah
-    status: failing
+    status: passing
     risk: P2
     detail: >
       python -m minimax_movies doctor --live prints ComfyUI version, GPU name, VRAM and node count

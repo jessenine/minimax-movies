@@ -1,6 +1,6 @@
 epic: e03
 title: ComfyUI worker client and capability probe
-status: planned
+status: in_progress
 release: "0.1.0"
 wsjf: 7.5
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e03s01
     title: ComfyUI worker client and config
-    status: backlog
+    status: done
     spec: e03s01-worker-client.md
     tasks: e03s01-tasks.yaml
     verify: "python -m pytest tests/worker/test_client.py tests/worker/test_errors.py tests/worker/test_workers_config.py"

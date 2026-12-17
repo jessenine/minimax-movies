@@ -5,7 +5,7 @@ active_story: null
 epics:
   e01: done
   e02: done
-  e03: backlog
+  e03: in_progress
   e04: backlog
   e05: backlog
   e06: backlog
@@ -28,7 +28,7 @@ stories:
     epic: e02
     title: Deterministic shot plan and storyboard script
   e03s01:
-    status: backlog
+    status: done
     epic: e03
     title: ComfyUI worker client and config
   e03s02:
@@ -64,7 +64,7 @@ development_status:
   e01s02: done
   e01s03: done
   e02s01: done
-  e03s01: backlog
+  e03s01: done
   e03s02: backlog
   e04s01: backlog
   e05s01: backlog
