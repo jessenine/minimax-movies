@@ -80,6 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
     storyboard.add_argument("movie_dir", help="movie folder containing brief.yaml and plan.yaml")
     storyboard.add_argument("--force", action="store_true", help="re-render stills even when digest matches manifest")
     storyboard.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
+    storyboard.add_argument("--overflow-url", default=None, help="override the overflow worker URL (for tests)")
 
     shoot = sub.add_parser("shoot", help="render MiniMax H3 shot clips from the plan")
     shoot.add_argument("movie_dir", help="movie folder containing plan.yaml, storyboard/ and capabilities.json")
@@ -396,7 +397,13 @@ def _storyboard(args: argparse.Namespace) -> int:
     client = ComfyClient.from_config(cfg)
     if args.url:
         client.base_url = args.url.rstrip("/")
-    manifest = run_storyboard(args.movie_dir, client, cfg, force=args.force)
+    overflow_client = None
+    if cfg.overflow is not None:
+        overflow_url = (args.overflow_url or cfg.overflow.base_url).rstrip("/")
+        overflow_client = ComfyClient(overflow_url, timeout=2.0, retry=0)
+    manifest = run_storyboard(
+        args.movie_dir, client, cfg, force=args.force, overflow_client=overflow_client
+    )
     print(
         f"storyboard: {len(manifest['shots'])} shots ready in "
         f"{Path(args.movie_dir) / 'storyboard'}"

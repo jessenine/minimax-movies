@@ -27,6 +27,7 @@ import yaml
 from minimax_movies.brief import load_brief
 from minimax_movies.comfy.capability import probe_capabilities
 from minimax_movies.comfy.client import ComfyClient
+from minimax_movies.comfy.router import queue_depth, route_for_config
 from minimax_movies.comfy.workers import WorkersConfig
 from minimax_movies.errors import CapabilityError, StoryboardError, WorkerError
 from minimax_movies.plan.compiler import PlanError
@@ -342,6 +343,7 @@ def run_storyboard(
     config: WorkersConfig,
     *,
     force: bool = False,
+    overflow_client: ComfyClient | None = None,
 ) -> dict[str, Any]:
     """Render every still in plan.yaml into storyboard/<shot-id>.png plus manifest + sheet."""
     movie = Path(movie_dir)
@@ -390,10 +392,25 @@ def run_storyboard(
             previous = {}
 
     worker_name = config.primary.name
+    overflow_worker = config.overflow
+    overflow_name = overflow_worker.name if overflow_worker is not None else None
+    jix_reachable = False
+    if overflow_client is not None and overflow_name:
+        try:
+            overflow_client.queue()
+            jix_reachable = True
+        except WorkerError:
+            jix_reachable = False
     slug = str((brief.get("movie") or {}).get("slug") or movie.name)
     entries_by_shot: dict[str, dict[str, Any]] = {}
     rendered = 0
     skipped = 0
+
+    def _render_on(active: ComfyClient, graph: dict, shot_id: str) -> tuple[str, bytes]:
+        prompt_id = active.submit(graph, client_id=f"storyboard-{slug}")
+        record = active.wait(prompt_id)
+        filename, subfolder, folder_type = _extract_image_output(record, shot_id)
+        return prompt_id, active.download(filename, subfolder=subfolder, folder_type=folder_type)
 
     for job in jobs:
         target = story_dir / f"{job.shot_id}.png"
@@ -412,12 +429,41 @@ def run_storyboard(
             print(f"storyboard: skipped {job.shot_id} (unchanged digest)")
             continue
 
+        requested_worker = worker_name
+        active_client = client
+        if overflow_client is not None and jix_reachable and overflow_name:
+            try:
+                depth = queue_depth(client)
+            except WorkerError:
+                depth = 0
+            chosen = route_for_config(config, "keyframe_still", depth, jix_reachable)
+            if chosen == overflow_name:
+                requested_worker = overflow_name
+                active_client = overflow_client
+        fallback_record: dict[str, str] | None = None
+
         uploaded: list[str] = []
         if job.references_conditioning == "image-references":
             for ref_path in job.reference_images:
                 try:
-                    uploaded.append(str(client.upload_image(ref_path)["name"]))
+                    uploaded.append(str(active_client.upload_image(ref_path)["name"]))
                 except WorkerError as exc:
+                    if active_client is overflow_client:
+                        fallback_record = {
+                            "from": overflow_name or "jix-omen",
+                            "to": worker_name,
+                            "reason": str(exc),
+                        }
+                        active_client = client
+                        uploaded = []
+                        try:
+                            uploaded.append(str(active_client.upload_image(ref_path)["name"]))
+                        except WorkerError as primary_exc:
+                            raise StoryboardError(
+                                f"shot {job.shot_id}: upload of {ref_path.name} failed: {primary_exc}",
+                                job.shot_id,
+                            ) from primary_exc
+                        continue
                     raise StoryboardError(
                         f"shot {job.shot_id}: upload of {ref_path.name} failed: {exc}",
                         job.shot_id,
@@ -425,27 +471,42 @@ def run_storyboard(
 
         graph = build_still_graph(job, image_model, uploaded_refs=uploaded or None)
         try:
-            prompt_id = client.submit(graph, client_id=f"storyboard-{slug}")
-            record = client.wait(prompt_id)
-            filename, subfolder, folder_type = _extract_image_output(record, job.shot_id)
-            data = client.download(filename, subfolder=subfolder, folder_type=folder_type)
+            prompt_id, data = _render_on(active_client, graph, job.shot_id)
+        except StoryboardError:
+            raise
         except WorkerError as exc:
-            raise StoryboardError(
-                f"shot {job.shot_id}: worker error: {exc}", job.shot_id
-            ) from exc
+            if active_client is overflow_client:
+                fallback_record = {
+                    "from": overflow_name or "jix-omen",
+                    "to": worker_name,
+                    "reason": str(exc),
+                }
+                active_client = client
+                try:
+                    prompt_id, data = _render_on(active_client, graph, job.shot_id)
+                except WorkerError as primary_exc:
+                    raise StoryboardError(
+                        f"shot {job.shot_id}: worker error: {primary_exc}", job.shot_id
+                    ) from primary_exc
+            else:
+                raise StoryboardError(
+                    f"shot {job.shot_id}: worker error: {exc}", job.shot_id
+                ) from exc
         if not data:
             raise StoryboardError(
                 f"shot {job.shot_id}: worker returned a zero-byte still", job.shot_id
             )
         _atomic_write_bytes(target, data)
+        actual_worker = worker_name if active_client is client else (overflow_name or worker_name)
         relative_refs = [
             str(path.relative_to(movie)).replace("\\", "/") for path in job.reference_images
         ]
-        entries_by_shot[job.shot_id] = {
+        entry: dict[str, Any] = {
             "shot": job.shot_id,
             "order": job.order,
             "prompt_id": prompt_id,
-            "worker": worker_name,
+            "worker": actual_worker,
+            "requested_worker": requested_worker,
             "seed": job.seed,
             "width": job.width,
             "height": job.height,
@@ -455,6 +516,9 @@ def run_storyboard(
             "references_conditioning": job.references_conditioning,
             "reference_images": relative_refs,
         }
+        if fallback_record is not None:
+            entry["fallback"] = fallback_record
+        entries_by_shot[job.shot_id] = entry
         rendered += 1
         print(f"storyboard: rendered {job.shot_id} ({prompt_id})")
 
@@ -472,6 +536,8 @@ def run_storyboard(
         "schema_version": 1,
         "movie": slug,
         "worker": worker_name,
+        "workflow_worker": worker_name,
+        "overflow_worker": overflow_name,
         "references_conditioning": (
             "image-references"
             if any(job.references_conditioning == "image-references" for job in jobs)
