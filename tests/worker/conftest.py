@@ -1,0 +1,158 @@
+"""Shared fake ComfyUI HTTP server for worker tests (no network beyond localhost)."""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+
+class FakeComfyServer:
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.last_prompt: dict | None = None
+        self.last_upload: dict | None = None
+        self.prompt_response = {"prompt_id": "pid-123", "number": 1, "node_errors": {}}
+        self.history_entry = {
+            "status": {"status_str": "success", "completed": True},
+            "outputs": {"9": {"gifs": [{"filename": "out.mp4"}]}},
+        }
+        self.view_bytes = b"fake-mp4-bytes"
+        self.system_stats = {
+            "system": {
+                "os": "linux",
+                "comfyui_version": "0.49.0",
+                "python_version": "3.12.0",
+                "pytorch_version": "2.9.0",
+            },
+            "devices": [
+                {
+                    "name": "cuda:0 NVIDIA GeForce RTX 3060 : cudaMallocAsync",
+                    "type": "cuda",
+                    "index": 0,
+                    "vram_total": 12884901888,
+                    "vram_free": 10000000000,
+                }
+            ],
+        }
+        self.object_info = {
+            "MiniMaxH3ImageToVideo": {
+                "input": {
+                    "required": {
+                        "model": [["minimax_h3.safetensors"]],
+                        "vae": [["minimax_h3_vae.safetensors"]],
+                    }
+                }
+            },
+            "MiniMaxMusic3TextEncode": {
+                "input": {"required": {"clip": [["minimax_music_clip.safetensors"]]}}
+            },
+        }
+        self._server: ThreadingHTTPServer | None = None
+        self._thread: threading.Thread | None = None
+
+    @property
+    def base_url(self) -> str:
+        assert self._server is not None
+        host, port = self._server.server_address[:2]
+        return f"http://{host}:{port}"
+
+    def start(self) -> None:
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):  # noqa: A002 - silence test output
+                pass
+
+            def _record(self, method: str, path: str, body: bytes) -> None:
+                outer.calls.append({"method": method, "path": path, "body": body})
+
+            def _send_json(self, status: int, payload: dict) -> None:
+                data = json.dumps(payload).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def _send_bytes(self, status: int, data: bytes, content_type: str = "application/octet-stream") -> None:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                parsed = urlparse(self.path)
+                self._record("GET", self.path, b"")
+                path = parsed.path
+                query = parse_qs(parsed.query)
+                if path == "/system_stats":
+                    self._send_json(200, outer.system_stats)
+                elif path == "/object_info":
+                    self._send_json(200, outer.object_info)
+                elif path.startswith("/object_info/"):
+                    name = path.split("/object_info/", 1)[1]
+                    if name in outer.object_info:
+                        self._send_json(200, {name: outer.object_info[name]})
+                    else:
+                        self._send_json(404, {"error": f"unknown node {name}"})
+                elif path == "/queue":
+                    self._send_json(200, {"queue_running": [], "queue_pending": []})
+                elif path.startswith("/history/"):
+                    prompt_id = path.split("/history/", 1)[1]
+                    if prompt_id == "pid-123":
+                        self._send_json(200, {prompt_id: outer.history_entry})
+                    else:
+                        self._send_json(200, {})
+                elif path == "/view":
+                    filename = (query.get("filename") or [""])[0]
+                    if filename == "out.mp4":
+                        self._send_bytes(200, outer.view_bytes, "video/mp4")
+                    else:
+                        self._send_json(404, {"error": f"missing file {filename}"})
+                else:
+                    self._send_json(404, {"error": f"unknown path {path}"})
+
+            def do_POST(self):
+                parsed = urlparse(self.path)
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                body = self.rfile.read(length) if length else b""
+                self._record("POST", self.path, body)
+                if parsed.path == "/prompt":
+                    outer.last_prompt = json.loads(body.decode("utf-8"))
+                    self._send_json(200, outer.prompt_response)
+                elif parsed.path == "/upload/image":
+                    outer.last_upload = {"body": body, "content_type": self.headers.get("Content-Type", "")}
+                    match = re.search(rb'filename="([^"]+)"', body)
+                    filename = match.group(1).decode("utf-8") if match else "unknown"
+                    self._send_json(200, {"name": filename, "subfolder": "", "type": "input"})
+                elif parsed.path == "/interrupt":
+                    self._send_json(200, {})
+                else:
+                    self._send_json(404, {"error": f"unknown path {parsed.path}"})
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+        if self._thread is not None:
+            self._thread.join(timeout=2)
+
+
+@pytest.fixture()
+def fake_comfy():
+    server = FakeComfyServer()
+    server.start()
+    try:
+        yield server
+    finally:
+        server.stop()
