@@ -76,8 +76,51 @@ def normalize_clip_args(
     height: int,
     fps: int,
     *,
+    has_audio: bool = True,
     ffmpeg_bin: str = "ffmpeg",
 ) -> list[str]:
+    video_filter = (
+        f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+        f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,fps={fps}"
+    )
+    if not has_audio:
+        # Clip has no audio stream: lay down a silent stereo track so every concat segment and
+        # the audio mux see the same 48 kHz AAC layout.
+        return [
+            ffmpeg_bin,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(clip_path),
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=48000:cl=stereo",
+            "-vf",
+            video_filter,
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            str(fps),
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            str(out_path),
+        ]
     return [
         ffmpeg_bin,
         "-y",
@@ -87,17 +130,21 @@ def normalize_clip_args(
         "-i",
         str(clip_path),
         "-vf",
-        (
-            f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,fps={fps}"
-        ),
-        "-an",
+        video_filter,
         "-c:v",
         "libx264",
         "-pix_fmt",
         "yuv420p",
         "-r",
         str(fps),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
         str(out_path),
     ]
 
@@ -155,23 +202,24 @@ def _audio_mux_args(
             str(final_file),
         ]
     cmd = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_only)]
-    for source in audio_sources:
+    # Dialogue audio is already carried by the native clip audio stream in video_only; only
+    # non-dialogue sources (music bed, narration) are added as extra inputs.
+    external = [s for s in audio_sources if s.get("kind") != "dialogue"]
+    for source in external:
         cmd.extend(["-i", str(movie / source["file"])])
     fade_start = max(0.0, expected_duration - FADE_SECONDS)
     duration_text = _format_duration_value(expected_duration)
     filters: list[str] = []
     labels: list[str] = []
-    for input_index, source in enumerate(audio_sources, start=1):
-        chain = ""
-        if source["kind"] == "dialogue":
-            delay_ms = int(round(float(source.get("offset_seconds") or 0.0) * 1000))
-            chain += f"adelay={delay_ms}:all=1,"
-        chain += (
-            f"atrim=0:{duration_text},asetpts=PTS-STARTPTS,"
-            f"afade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}"
-        )
+    native_chain = (
+        f"atrim=0:{duration_text},asetpts=PTS-STARTPTS,"
+        f"afade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}"
+    )
+    filters.append(f"[0:a]{native_chain}[a0]")
+    labels.append("[a0]")
+    for input_index, source in enumerate(external, start=1):
         label = f"[a{input_index}]"
-        filters.append(f"[{input_index}:a]{chain}{label}")
+        filters.append(f"[{input_index}:a]{native_chain}{label}")
         labels.append(label)
     if len(labels) == 1:
         audio_map = labels[0]
@@ -443,8 +491,15 @@ def assemble_movie(
     for shot, clip_path in included:
         shot_id = str(shot["id"])
         out = work_dir / f"norm_{shot_id}.mp4"
+        meta_path = movie / "shots" / shot_id / "shot.json"
+        has_audio = False
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            has_audio = bool((meta.get("clip") or {}).get("has_audio"))
+        except (OSError, ValueError, AttributeError):
+            has_audio = False
         args = normalize_clip_args(
-            clip_path, out, width, height, fps, ffmpeg_bin=ffmpeg_bin
+            clip_path, out, width, height, fps, has_audio=has_audio, ffmpeg_bin=ffmpeg_bin
         )
         run_step("normalize", args, label=f"normalize {shot_id}")
         normalized_files.append(out)
@@ -587,6 +642,10 @@ def assemble_movie(
         "card_duration_seconds": round(card_duration_total, 3),
         "audio_required": audio_required,
         "audio_sources": audio_sources,
+        "native_audio": {
+            "included": True,
+            "source": "final/work/video_only.mp4",
+        },
         "no_music": bool(no_music),
         "ffmpeg_args": ffmpeg_args,
         "subtitles": subtitles_info,
