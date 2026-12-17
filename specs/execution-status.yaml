@@ -5,7 +5,7 @@ active_story: null
 epics:
   e01: done
   e02: done
-  e03: in_progress
+  e03: done
   e04: backlog
   e05: backlog
   e06: backlog
@@ -32,7 +32,7 @@ stories:
     epic: e03
     title: ComfyUI worker client and config
   e03s02:
-    status: backlog
+    status: done
     epic: e03
     title: Live capability probe and doctor command
   e04s01:
@@ -65,7 +65,7 @@ development_status:
   e01s03: done
   e02s01: done
   e03s01: done
-  e03s02: backlog
+  e03s02: done
   e04s01: backlog
   e05s01: backlog
   e05s02: backlog

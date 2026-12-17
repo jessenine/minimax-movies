@@ -34,4 +34,4 @@ checklist:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
-next_action: kickoff-branch feat/e03s02-capability-probe then develop-tdd on e03s02 (live capability probe and doctor --write); e03s01 (worker client + config + live doctor) is done
+next_action: kickoff-branch feat/e04s01-storyboard-stills then develop-tdd on e04s01 (storyboard stills from the plan); epics e01, e02 and e03 are done

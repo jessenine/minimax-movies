@@ -40,3 +40,12 @@ class WorkerError(Exception):
         self.field = field
         self.prompt_id = prompt_id
         super().__init__(message)
+
+
+class CapabilityError(Exception):
+    """A worker lacks a required node or model choice; the snapshot is never recorded as a pass."""
+
+    def __init__(self, message: str, *, node: str | None = None, field: str | None = None) -> None:
+        self.node = node
+        self.field = field
+        super().__init__(message)

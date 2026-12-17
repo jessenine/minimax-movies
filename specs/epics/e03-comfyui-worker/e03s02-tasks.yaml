@@ -2,12 +2,12 @@ story: e03s02
 story_id: e03s02
 epic: e03
 title: Live capability probe and doctor command
-status: failing
+status: passing
 spec: e03s02-capability-probe.md
 tasks:
   - id: t01
     title: Probe required nodes and model choices
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/comfy/capability.py reads workers.cruisah.required_nodes and renders a
@@ -18,7 +18,7 @@ tasks:
 
   - id: t02
     title: Missing node and empty model choice fail loudly
-    status: failing
+    status: passing
     risk: P1
     detail: >
       With a fixture object_info lacking MiniMaxH3ImageToVideo or with an empty clip/vae choice,
@@ -28,7 +28,7 @@ tasks:
 
   - id: t03
     title: doctor --live --write writes the snapshot
-    status: failing
+    status: passing
     risk: P2
     detail: >
       python -m minimax_movies doctor --live --write <path> probes cruisah, prints version/GPU/VRAM

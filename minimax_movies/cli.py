@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
-from minimax_movies.errors import QaUnavailable, SourceError, WorkerError
+from minimax_movies.errors import CapabilityError, QaUnavailable, SourceError, WorkerError
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
 from minimax_movies.plan.compiler import PlanError, compile_plan, plan_yaml, render_plan_md
@@ -61,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help="check worker config and live worker health")
     doctor.add_argument("--live", action="store_true", help="probe the primary ComfyUI worker over HTTP")
     doctor.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
+    doctor.add_argument("--overflow-url", default=None, help="override the overflow worker URL (for tests)")
+    doctor.add_argument("--write", default=None, help="write the capability snapshot JSON to this path")
 
     return parser
 
@@ -240,6 +243,7 @@ def _plan(args: argparse.Namespace) -> int:
 
 
 def _doctor(args: argparse.Namespace) -> int:
+    from minimax_movies.comfy.capability import probe_capabilities
     from minimax_movies.comfy.client import ComfyClient
     from minimax_movies.comfy.workers import WorkerConfigError, load_workers_config
 
@@ -268,21 +272,54 @@ def _doctor(args: argparse.Namespace) -> int:
     client.retry = 0  # a health probe should fail fast, not retry
     if args.url:
         client.base_url = args.url.rstrip("/")
-    stats = client.system_stats()
-    info = client.object_info()
-    system = stats.get("system") if isinstance(stats.get("system"), dict) else {}
-    devices = stats.get("devices") if isinstance(stats.get("devices"), list) else []
-    device = devices[0] if devices and isinstance(devices[0], dict) else {}
-    version = system.get("comfyui_version") or "unknown"
-    gpu = device.get("name") or "unknown"
-    vram_total = int(device.get("vram_total") or 0)
-    vram_gb = vram_total / (1024 ** 3) if vram_total else 0.0
+
+    overflow_client = None
+    if cfg.overflow is not None:
+        overflow_url = (args.overflow_url or cfg.overflow.base_url).rstrip("/")
+        overflow_client = ComfyClient(overflow_url, timeout=2.0, retry=0)
+
+    snapshot = probe_capabilities(client, cfg, overflow_client=overflow_client)
+    nodes_present = snapshot["nodes_present"]
+    present = sum(1 for value in nodes_present.values() if value)
+    total = len(nodes_present)
+    choice_count = sum(len(vals) for node in snapshot["model_choices"].values() for vals in node.values())
+    vram_total = snapshot["vram_total"]
     print("doctor: live probe ok")
-    print(f"ComfyUI version: {version}")
-    print(f"GPU: {gpu}")
-    print(f"VRAM: {vram_gb:.1f} GB ({vram_total} bytes total)")
-    print(f"nodes: {len(info)}")
-    print(f"required nodes: {len(primary.required_nodes)}")
+    print(f"ComfyUI version: {snapshot['comfyui_version']}")
+    print(f"GPU: {snapshot['gpu']}")
+    print(f"VRAM: {snapshot['vram_gb']:.1f} GB ({vram_total} bytes total)")
+    print(f"nodes: {snapshot['node_count']}")
+    print(f"required nodes: {present}/{total} present")
+    print(f"model choices: {choice_count}")
+    overflow_info = snapshot.get("overflow")
+    if overflow_info is not None:
+        if overflow_info.get("reachable"):
+            print(
+                f"overflow {overflow_info['worker']}: reachable "
+                f"(ComfyUI {overflow_info.get('comfyui_version')})"
+            )
+        else:
+            print(
+                f"warning: overflow worker {overflow_info['worker']} unreachable: "
+                f"{overflow_info.get('detail')}",
+                file=sys.stderr,
+            )
+            print(f"overflow {overflow_info['worker']}: unreachable (warning only)")
+
+    if args.write:
+        write_path = Path(args.write)
+        repo_root = Path(__file__).resolve().parents[1]
+        resolved = write_path.resolve()
+        if resolved == repo_root or resolved.parent == repo_root:
+            print(
+                "error: refusing to write capabilities snapshot to the repo root; "
+                "choose a path under .cache/ or movies/<slug>/",
+                file=sys.stderr,
+            )
+            return 1
+        write_path.parent.mkdir(parents=True, exist_ok=True)
+        write_path.write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
+        print(f"capabilities snapshot: wrote {write_path}")
     return 0
 
 
@@ -311,7 +348,16 @@ def main(argv: list[str] | None = None) -> int:
             return _plan(args)
         if args.command == "doctor":
             return _doctor(args)
-    except (BriefError, QuestionBankError, SourceError, QaUnavailable, PlanError, WorkerError, FileNotFoundError) as exc:
+    except (
+        BriefError,
+        QuestionBankError,
+        SourceError,
+        QaUnavailable,
+        PlanError,
+        WorkerError,
+        CapabilityError,
+        FileNotFoundError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
