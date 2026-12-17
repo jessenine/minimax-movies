@@ -1,6 +1,6 @@
 epic: e01
 title: Movie interview and brief
-status: planned
+status: in_progress
 release: "0.1.0"
 wsjf: 9.0
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e01s01
     title: Interview engine and brief contract
-    status: backlog
+    status: done
     spec: e01s01-interview-engine.md
     tasks: e01s01-tasks.yaml
     verify: "python -m pytest tests/interview/test_question_bank.py tests/interview/test_brief.py tests/interview/test_interview_cli.py"

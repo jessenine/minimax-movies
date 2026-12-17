@@ -1,7 +1,7 @@
 project: minimax-movies
 release: 0.1.0
-active_flow: planning
-phase: plan
+active_flow: develop_tdd
+phase: build
 updated: 2026-12-16
 decisions:
   - id: D-01
@@ -37,16 +37,21 @@ workspace_facts:
   - Local Qwen4 vision lane at http://192.168.1.251:8888/v1 (Qwen4-35B-A3B, vision true, max 4 images/request).
   - specs/execution-status.yaml is the sole source of truth for story status.
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
+  - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
     - planning spine - vision, scope, question bank (with source file/link slots), tech stack, 8 ADRs, 7 epics / 12 stories with tasks and verify commands
     - interview playbook + movie loop docs + filled example brief + post-1.0 roadmap (web UI)
+    - e01s01 (interview engine and brief contract) DONE - 57 tests green (question bank loader/ask_when/defaults, brief schema + dotted access + gap report + digest, CLI interview next/answer/summary + brief check); branch feat/e01s01-interview-engine merged to main in commit 'feat(interview): green ...'
   next: >-
-    build e01s01 (interview engine and brief contract) with develop-tdd on branch
-    feat/e01s01-interview-engine; then run the interview flow on a real idea
+    build e01s02 (interview playbook guard tests: docs/INTERVIEW_PLAYBOOK.md slot coverage,
+    AGENTS.md/CLAUDE.md routing, example brief provenance) with develop-tdd on branch
+    feat/e01s02-interview-playbook-guards; then e01s03 source intake
   blockers: none
   notes: >-
-    minimax_movies/ is empty apart from the package init - the implementation happens story
-    by story through the capsules. The interview can still be run manually by an agent following
-    docs/INTERVIEW_PLAYBOOK.md before the CLI exists.
+    minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
+    __main__.py. Questions the engine cannot compute (creative derivations such as
+    title-from-logline) are reported as (derive from <rule>) for the agent to draft in the
+    playbook; computable defaults (runtime-over-shot-length, targets of other slots) are filled
+    by `interview answer --default`.

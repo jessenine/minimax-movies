@@ -2,12 +2,12 @@ story: e01s01
 story_id: e01s01
 epic: e01
 title: Interview engine and brief contract
-status: failing
+status: passing
 spec: e01s01-interview-engine.md
 tasks:
   - id: t01
     title: Load and validate the question bank
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/interview/question_bank.py loads specs/product/INTERVIEW_QUESTION_BANK.yaml,
@@ -18,7 +18,7 @@ tasks:
 
   - id: t02
     title: Brief schema, dotted access and gap report
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/brief.py defines schema_version 1, dotted get/set for nested keys
@@ -28,7 +28,7 @@ tasks:
 
   - id: t03
     title: Interview CLI next/answer/summary
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/cli.py routes interview next/answer/summary and brief check.
@@ -39,7 +39,7 @@ tasks:
 
   - id: t04
     title: Example brief passes the gate
-    status: failing
+    status: passing
     risk: P2
     detail: >
       examples/briefs/tiny-robot.yaml validates against the bank and template: every required slot

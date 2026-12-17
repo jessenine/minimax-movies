@@ -262,6 +262,16 @@ sections:
         per_item_of: characters
         default: "derive:anchors-from-character-description-or-reference-image"
 
+      - id: characters[].voice
+        key: characters[].voice
+        label: Voice description
+        question: "For {character}: how do they sound, if they speak? (skip if silent)"
+        why: "Dialogue synthesis direction and narration casting."
+        required: false
+        type: string
+        per_item_of: characters
+        default: "derive:voice-from-character-description"
+
       - id: characters[].reference_files
         key: characters[].reference_files
         label: Character reference files or links

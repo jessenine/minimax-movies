@@ -1,0 +1,40 @@
+story_id: e01s01
+verified_at: "2026-12-16T21:30:00Z"
+verifier: develop-tdd + manual verification script
+risk: P1
+branch: feat/e01s01-interview-engine
+phases:
+  task_verify:
+    - task: t01
+      command: "python -m pytest tests/interview/test_question_bank.py"
+      exit_code: 0
+      note: "16 passed"
+    - task: t02
+      command: "python -m pytest tests/interview/test_brief.py"
+      exit_code: 0
+      note: "25 passed"
+    - task: t03
+      command: "python -m pytest tests/interview/test_interview_cli.py"
+      exit_code: 0
+      note: "16 passed"
+    - task: t04
+      command: "python -m minimax_movies brief check examples/briefs/tiny-robot.yaml"
+      exit_code: 0
+      note: "brief check: ok"
+  tests:
+    passed: true
+    command: "python -m pytest"
+    note: "57 passed across 3 files"
+  manual_script:
+    passed: true
+    steps:
+      - "copy specs/templates/brief.template.yaml to .cache/e01s01-demo/brief.yaml"
+      - "interview next: prints 3 required questions (movie.logline, movie.title, story.genre) with defaults, required first"
+      - "interview answer movie.title 'Arrival': only movie.title and provenance changed (source: user)"
+      - "brief check on the incomplete brief: exit 1, lists every missing required slot by dotted key"
+      - "brief check examples/briefs/tiny-robot.yaml: exit 0"
+      - "interview summary examples/briefs/tiny-robot.yaml: contract echo with sections and (default) labels"
+  red_green:
+    red_commit: "4e49b96 test(interview): red - interview engine and brief tests (e01s01)"
+    green_commit: "feat(interview): green - interview engine and brief contract (e01s01)"
+    tdd_gate: "bash scripts/verify-tdd-red-commit.sh (TDD_VERIFY_CMD='python -m pytest -q')"

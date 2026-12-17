@@ -42,7 +42,7 @@ def test_real_bank_sections_order_and_slots(bank):
         "deliverable",
         "render",
     ]
-    assert len(bank.slots) == 45
+    assert len(bank.slots) == 46
     assert bank.ask_rules["batch_size"] == 3
     aspect = bank.by_id["format.aspect_ratio"]
     assert aspect.choices == ["16:9", "9:16", "1:1", "2.39:1"]

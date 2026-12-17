@@ -34,4 +34,4 @@ checklist:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
-next_action: kickoff-branch feat/e01s01-interview-engine then develop-tdd on e01s01
+next_action: kickoff-branch feat/e01s02-interview-playbook-guards then develop-tdd on e01s02 (playbook guard tests); after that e01s03 source intake

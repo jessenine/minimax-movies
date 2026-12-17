@@ -1,9 +1,9 @@
 release: 0.1.0
 updated: 2026-12-16
-active_epic: null
+active_epic: e01
 active_story: null
 epics:
-  e01: backlog
+  e01: in_progress
   e02: backlog
   e03: backlog
   e04: backlog
@@ -12,7 +12,7 @@ epics:
   e07: backlog
 stories:
   e01s01:
-    status: backlog
+    status: done
     epic: e01
     title: Interview engine and brief contract
   e01s02:
@@ -60,7 +60,7 @@ stories:
     epic: e07
     title: Overflow routing and vision backend fallback
 development_status:
-  e01s01: backlog
+  e01s01: done
   e01s02: backlog
   e01s03: backlog
   e02s01: backlog
