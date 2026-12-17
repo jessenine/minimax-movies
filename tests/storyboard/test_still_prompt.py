@@ -228,8 +228,8 @@ def test_build_still_graph_uses_capability_names(fake_comfy, brief, plan):
     assert noise["noise_seed"] == job.seed
     save = by_class[model["nodes"]["save_image"]][0]["inputs"]
     assert save["filename_prefix"] == f"storyboard_{job.shot_id}"
-    assert model["nodes"]["reference_latent"] not in by_class
-    assert model["nodes"]["load_image"] not in by_class if "load_image" in model["nodes"] else True
+    assert "LoadImage" not in by_class
+    assert "ReferenceLatent" not in by_class
 
 
 def test_build_still_graph_requires_capability_image_model(brief, plan):

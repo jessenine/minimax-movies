@@ -28,6 +28,26 @@ LOADER_FIELDS = {
 }
 H3_MARKERS = ("minimax", "h3", "music3")
 
+IMAGE_GRAPH_NODES = {
+    "unet_loader": "UNETLoader",
+    "clip_loader": "CLIPLoader",
+    "vae_loader": "VAELoader",
+    "clip_text_encode": "CLIPTextEncode",
+    "latent_image": "EmptyFlux2LatentImage",
+    "scheduler": "Flux2Scheduler",
+    "sampler_select": "KSamplerSelect",
+    "guider": "CFGGuider",
+    "sampler": "SamplerCustomAdvanced",
+    "noise": "RandomNoise",
+    "vae_decode": "VAEDecode",
+    "save_image": "SaveImage",
+}
+REFERENCE_GRAPH_NODES = {
+    "load_image": "LoadImage",
+    "vae_encode": "VAEEncode",
+    "reference_latent": "ReferenceLatent",
+}
+
 
 def _combo_choices(spec: Any) -> list[str] | None:
     """Return the string choices of a ComfyUI combo input spec, or None if not a combo."""
@@ -35,7 +55,75 @@ def _combo_choices(spec: Any) -> list[str] | None:
         values = spec[0]
         if all(isinstance(value, str) for value in values):
             return list(values)
+    if (
+        isinstance(spec, list)
+        and len(spec) >= 2
+        and spec[0] == "COMBO"
+        and isinstance(spec[1], dict)
+    ):
+        options = spec[1].get("options")
+        if isinstance(options, list) and all(isinstance(value, str) for value in options):
+            return list(options)
     return None
+
+
+def _field_combo(object_info: dict[str, Any], node: str, field: str) -> list[str] | None:
+    meta = object_info.get(node)
+    for name, spec in _iter_inputs(meta):
+        if name == field:
+            return _combo_choices(spec)
+    return None
+
+
+def _pick_preferred(choices: list[str], preferences: list[str]) -> str | None:
+    lowered = [(value, value.lower()) for value in choices]
+    for preference in preferences:
+        needle = preference.lower()
+        for value, low in lowered:
+            if needle in low:
+                return value
+    return choices[0] if choices else None
+
+
+def _probe_image_model(object_info: dict[str, Any]) -> dict[str, Any] | None:
+    """Record the Flux.2 Klein loader/model names from /object_info, never from memory."""
+    if not all(node in object_info for node in IMAGE_GRAPH_NODES.values()):
+        return None
+    unets = _field_combo(object_info, "UNETLoader", "unet_name")
+    clips = _field_combo(object_info, "CLIPLoader", "clip_name")
+    clip_types = _field_combo(object_info, "CLIPLoader", "type")
+    vaes = _field_combo(object_info, "VAELoader", "vae_name")
+    if not (unets and clips and clip_types and vaes):
+        return None
+    if "flux2" not in clip_types:
+        return None
+    unet = _pick_preferred(unets, ["flux-2-klein", "klein", "flux-2"])
+    clip = _pick_preferred(clips, ["qwen_3_8b_fp8mixed", "qwen_3_8b"])
+    vae = _pick_preferred(vaes, ["flux2-vae", "flux2"])
+    if not unet or not clip or not vae:
+        return None
+    weight_dtypes = _field_combo(object_info, "UNETLoader", "weight_dtype") or []
+    samplers = _field_combo(object_info, "KSamplerSelect", "sampler_name") or []
+    reference_nodes = (
+        dict(REFERENCE_GRAPH_NODES)
+        if all(node in object_info for node in REFERENCE_GRAPH_NODES.values())
+        else None
+    )
+    return {
+        "model_name": unet,
+        "unet_name": unet,
+        "clip_name": clip,
+        "clip_type": "flux2",
+        "vae_name": vae,
+        "weight_dtype": _pick_preferred(weight_dtypes, ["default"]) or "default",
+        "sampler": _pick_preferred(samplers, ["lcm", "euler"]) or "lcm",
+        "cfg": 1.0,
+        "steps": 4,
+        "nodes": dict(IMAGE_GRAPH_NODES),
+        "reference_nodes": reference_nodes,
+        "supports_reference_images": reference_nodes is not None,
+    }
+
 
 
 def _iter_inputs(meta: Any):
@@ -133,6 +221,7 @@ def probe_capabilities(
         "node_count": len(object_info),
         "nodes_present": nodes_present,
         "model_choices": model_choices,
+        "image_model": _probe_image_model(object_info),
     }
 
     overflow = config.overflow

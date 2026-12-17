@@ -1,12 +1,12 @@
 release: 0.1.0
 updated: 2026-12-16
-active_epic: e03
+active_epic: e05
 active_story: null
 epics:
   e01: done
   e02: done
   e03: done
-  e04: backlog
+  e04: done
   e05: backlog
   e06: backlog
   e07: backlog
@@ -36,7 +36,7 @@ stories:
     epic: e03
     title: Live capability probe and doctor command
   e04s01:
-    status: backlog
+    status: done
     epic: e04
     title: Storyboard stills from the plan
   e05s01:
@@ -66,7 +66,7 @@ development_status:
   e02s01: done
   e03s01: done
   e03s02: done
-  e04s01: backlog
+  e04s01: done
   e05s01: backlog
   e05s02: backlog
   e06s01: backlog

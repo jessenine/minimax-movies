@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
-from minimax_movies.errors import CapabilityError, QaUnavailable, SourceError, WorkerError
+from minimax_movies.errors import CapabilityError, QaUnavailable, SourceError, StoryboardError, WorkerError
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
 from minimax_movies.plan.compiler import PlanError, compile_plan, plan_yaml, render_plan_md
@@ -64,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
     doctor.add_argument("--overflow-url", default=None, help="override the overflow worker URL (for tests)")
     doctor.add_argument("--write", default=None, help="write the capability snapshot JSON to this path")
+
+    storyboard = sub.add_parser("storyboard", help="render storyboard stills from the plan")
+    storyboard.add_argument("movie_dir", help="movie folder containing brief.yaml and plan.yaml")
+    storyboard.add_argument("--force", action="store_true", help="re-render stills even when digest matches manifest")
+    storyboard.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
     return parser
 
@@ -323,6 +328,23 @@ def _doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+def _storyboard(args: argparse.Namespace) -> int:
+    from minimax_movies.comfy.client import ComfyClient
+    from minimax_movies.comfy.workers import load_workers_config
+    from minimax_movies.storyboard.stills import run_storyboard
+
+    cfg = load_workers_config()
+    client = ComfyClient.from_config(cfg)
+    if args.url:
+        client.base_url = args.url.rstrip("/")
+    manifest = run_storyboard(args.movie_dir, client, cfg, force=args.force)
+    print(
+        f"storyboard: {len(manifest['shots'])} shots ready in "
+        f"{Path(args.movie_dir) / 'storyboard'}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -348,6 +370,8 @@ def main(argv: list[str] | None = None) -> int:
             return _plan(args)
         if args.command == "doctor":
             return _doctor(args)
+        if args.command == "storyboard":
+            return _storyboard(args)
     except (
         BriefError,
         QuestionBankError,
@@ -356,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         PlanError,
         WorkerError,
         CapabilityError,
+        StoryboardError,
         FileNotFoundError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)

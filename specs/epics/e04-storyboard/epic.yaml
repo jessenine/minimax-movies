@@ -1,6 +1,6 @@
 epic: e04
 title: Keyframe storyboard stills
-status: planned
+status: done
 release: "0.1.0"
 wsjf: 6.5
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e04s01
     title: Storyboard stills from the plan
-    status: backlog
+    status: done
     spec: e04s01-keyframe-stills.md
     tasks: e04s01-tasks.yaml
     verify: "python -m pytest tests/storyboard/test_still_prompt.py tests/storyboard/test_storyboard_run.py tests/storyboard/test_contact_sheet.py"

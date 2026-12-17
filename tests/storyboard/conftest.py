@@ -46,7 +46,11 @@ def image_object_info(with_reference_nodes: bool = False) -> dict:
                 "input": {
                     "required": {
                         "unet_name": [
-                            ["other_model.safetensors", "flux-2-klein-9b-fp8.safetensors"],
+                            [
+                                "other_model.safetensors",
+                                "flux-2-klein-9b-fp8.safetensors",
+                                "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                            ],
                             {},
                         ],
                         "weight_dtype": [["fp8_e4m3fn", "default"], {}],
@@ -57,7 +61,11 @@ def image_object_info(with_reference_nodes: bool = False) -> dict:
                 "input": {
                     "required": {
                         "clip_name": [
-                            ["clip_l.safetensors", "qwen_3_8b_fp8mixed.safetensors"],
+                            [
+                                "clip_l.safetensors",
+                                "qwen_3_8b_fp8mixed.safetensors",
+                                "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+                            ],
                             {},
                         ],
                         "type": [["stable_diffusion", "flux2"], {}],
@@ -67,7 +75,10 @@ def image_object_info(with_reference_nodes: bool = False) -> dict:
             "VAELoader": {
                 "input": {
                     "required": {
-                        "vae_name": [["ae.safetensors", "flux2-vae.safetensors"], {}]
+                        "vae_name": [
+                            ["ae.safetensors", "flux2-vae.safetensors", "minimax_h3_video_vae_fp16.safetensors"],
+                            {},
+                        ]
                     }
                 }
             },

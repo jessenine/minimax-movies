@@ -39,10 +39,10 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e04s01
-  action: build storyboard stills from the plan (minimax_movies/storyboard + CLI stills) using the probed capability snapshot and ComfyUI worker
-  command: "python -m pytest tests/storyboard"
-  pass_criterion: storyboard still tests pass; stills are generated per plan shot with manifest and QA verdict
+  id: e05s01
+  action: build MiniMax H3 image-to-video graph builder, shot runner with resume/--only/retry, and ffprobe clip gate
+  command: "python -m pytest tests/shoot/test_h3_graph.py tests/shoot/test_shoot_run.py tests/shoot/test_clip_probe.py"
+  pass_criterion: golden H3 graph, fake-worker shoot round trip with retry/resume, ClipProbeError on mismatched clips; live -m live H3 shot passes probe
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -53,11 +53,12 @@ handoff:
     - e01s03 (source intake: ingest/drop/anchors + unresolved blocking) DONE - 29 passed
     - e02s01 (brief-to-shot plan compiler) DONE - 27 tests, 126 total
     - e03s01 (worker config loader, ComfyUI HTTP client, typed errors, doctor --live) DONE - 25 tests
-    - e03s02 (live capability probe + doctor --live --write) DONE - 14 new tests (165 total); snapshot records cruisah 0.49.0, RTX 3060, 11.63 GB VRAM, 9/9 required nodes, model_choices from UNETLoader/VAELoader/CLIPLoader/DualCLIPLoader; jix-omen overflow warning is non-fatal; branch feat/e03s02-capability-probe merged to main
+    - e03s02 (live capability probe + doctor --live --write) DONE
+    - e04s01 (storyboard stills: build_still_prompt/jobs/graph, run_storyboard with skip/resume/manifest, contact sheet via ffmpeg + pure layout fallback, probe records image_model Flux.2 Klein names from /object_info) DONE - 29 new tests (194 total, 1 live skipped); live one-still render on cruisah verified 1280x720 PNG; branch feat/e04s01-storyboard-stills merged to main
   next: >-
-    build e04s01 (storyboard stills from the plan) with develop-tdd on branch feat/e04s01-storyboard-stills
+    build e05s01 (MiniMax H3 image-to-video shot render + ffprobe clip gate) with develop-tdd on branch feat/e05s01-h3-shot
   blockers: none
-  drns: e03s02 done (capability probe, 14 passed, 165 total)
+  drns: e04s01 done (storyboard stills, 29 passed, 194 total; live still ok)
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

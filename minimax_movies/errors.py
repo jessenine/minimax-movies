@@ -49,3 +49,11 @@ class CapabilityError(Exception):
         self.node = node
         self.field = field
         super().__init__(message)
+
+
+class StoryboardError(Exception):
+    """A still could not be built or downloaded; ``shot`` names the failing shot when known."""
+
+    def __init__(self, message: str, shot: str | None = None) -> None:
+        self.shot = shot
+        super().__init__(message)

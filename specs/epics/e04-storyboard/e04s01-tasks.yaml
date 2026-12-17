@@ -2,12 +2,12 @@ story: e04s01
 story_id: e04s01
 epic: e04
 title: Storyboard stills from the plan
-status: failing
+status: passing
 spec: e04s01-keyframe-stills.md
 tasks:
   - id: t01
     title: Still prompt builder
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/storyboard/stills.py builds each still prompt from look.style,
@@ -20,7 +20,7 @@ tasks:
 
   - id: t02
     title: Generate stills, resume and manifest
-    status: failing
+    status: passing
     risk: P1
     detail: >
       The storyboard stage builds an image graph using capability-probed node/model names, submits
@@ -30,7 +30,7 @@ tasks:
 
   - id: t03
     title: Contact sheet in shot order
-    status: failing
+    status: passing
     risk: P2
     detail: >
       A contact sheet of all stills, labelled in plan shot order, is written to
@@ -40,7 +40,7 @@ tasks:
 
   - id: t04
     title: Live storyboard smoke on cruisah
-    status: failing
+    status: passing
     risk: P2
     detail: >
       A -m live test renders one still for the example movie against cruisah and asserts the file
