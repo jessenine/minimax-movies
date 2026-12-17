@@ -49,7 +49,7 @@ def test_instrumental_true_with_null_lyrics_is_empty():
 
 
 def test_instrumental_false_null_lyrics_drafts_chorus_in_manifest(fake_comfy, tmp_path):
-    movie, plan, brief = make_movie(tmp_path, instrumental=False, lyrics=None)
+    movie, plan, brief = make_movie(tmp_path, instrumental=False, lyrics=None, capabilities=music_capability())
     ff = FakeAudioFfmpeg()
     cfg = load_workers_config()
     manifest = run_music(movie, ComfyClient(fake_comfy.base_url), cfg, run_ffmpeg=ff)
@@ -69,7 +69,8 @@ def test_instrumental_false_null_lyrics_drafts_chorus_in_manifest(fake_comfy, tm
 
 def test_instrumental_false_with_provided_lyrics_not_derived(fake_comfy, tmp_path):
     movie, plan, brief = make_movie(
-        tmp_path, instrumental=False, lyrics="[Verse]\nOne more seed, one more dawn"
+        tmp_path, instrumental=False, lyrics="[Verse]\nOne more seed, one more dawn",
+        capabilities=music_capability(),
     )
     ff = FakeAudioFfmpeg()
     cfg = load_workers_config()

@@ -108,3 +108,12 @@ class AssembleError(Exception):
         self.actual = actual
         self.file = file
         super().__init__(message)
+
+
+class AudioError(Exception):
+    """Music or dialogue audio generation failed; ``file`` names the audio file when known."""
+
+    def __init__(self, message: str, *, shot: str | None = None, file: str | None = None) -> None:
+        self.shot = shot
+        self.file = file
+        super().__init__(message)

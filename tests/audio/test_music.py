@@ -111,7 +111,7 @@ def test_build_music_graph_missing_music_models_fails_loudly(tmp_path):
 
 
 def test_run_music_fake_worker_writes_wav_and_manifest(fake_comfy, tmp_path):
-    movie, plan, brief = make_movie(tmp_path, instrumental=True, duration_seconds=30)
+    movie, plan, brief = make_movie(tmp_path, instrumental=True, duration_seconds=30, capabilities=music_capability())
     fake_comfy.object_info = {}
     ff = FakeAudioFfmpeg(b"RIFF-live-like-wav-bytes")
     cfg = load_workers_config()
@@ -166,7 +166,7 @@ def test_music_disabled_is_clean_noop(fake_comfy, tmp_path):
 
 
 def test_music_reference_audio_added_to_caption_and_source_id_recorded(fake_comfy, tmp_path):
-    movie, plan, brief = make_movie(tmp_path, instrumental=True)
+    movie, plan, brief = make_movie(tmp_path, instrumental=True, capabilities=music_capability())
     write_sources(
         movie,
         [{"id": "src-001", "name": "chamber_ref.wav", "role": "music_ref", "origin": "refs/chamber_ref.wav"}],
@@ -195,7 +195,7 @@ def test_music_reference_audio_added_to_caption_and_source_id_recorded(fake_comf
 
 
 def test_run_music_skips_unchanged_and_force_rerenders(fake_comfy, tmp_path):
-    movie, plan, brief = make_movie(tmp_path, instrumental=True)
+    movie, plan, brief = make_movie(tmp_path, instrumental=True, capabilities=music_capability())
     ff = FakeAudioFfmpeg()
     cfg = load_workers_config()
     client = ComfyClient(fake_comfy.base_url)

@@ -39,10 +39,10 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e06s02
-  action: build Music 3 graph + music CLI (audio/music.wav + music.json), deterministic lyric draft, and dialogue-to-shot mapping with dialogue.wav exposure/dialogue_unavailable
-  command: "python -m pytest tests/audio/test_music.py tests/audio/test_lyrics.py tests/audio/test_dialogue.py"
-  pass_criterion: Music 3 golden graph + fake worker round trip pass; instrumental false/null lyrics derives deterministic chorus; dialogue lines map via hint/beat order and missing track records dialogue_unavailable; live music smoke renders non-empty wav
+  id: e06s02-t04
+  action: BLOCKED external — install MiniMax Music 3 model files on cruisah (minimax_music3_dit_fp16.safetensors, minimax_music3_text_encoder_pruned_int8_convrot.safetensors, minimax_music3_dav.safetensors) so the live music smoke can render; offline t01-t03 (music graph/runner, lyric draft, dialogue mapping/provenance) are done
+  command: "python -m pytest -m live tests/live/test_music_live.py"
+  pass_criterion: live test renders audio/music.wav non-empty with plausible duration; currently skips with CapabilityError explaining the missing minimax_music3 model files
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -57,11 +57,12 @@ handoff:
     - e04s01 (storyboard stills) DONE - 29 tests
     - e05s01 (shoot: H3 graph + runner + clip probe) DONE - 33 tests
     - e05s02 (shot QA) DONE - 37 tests
-    - e06s01 (final cut: normalize/scale/fps + concat demuxer in plan order, title/credits ffmpeg drawtext cards 1.5s recorded, music/dialogue audio mux with adelay offsets + atrim/afade, subtitles SRT in shot order incl card offset, ffprobe gate mp4/video/audio/duration 0.5s, final/manifest.json, assemble CLI --allow-partial/--no-music) DONE - 27 new tests (291 total, 3 live skipped); real ffmpeg assembly with music passed probe; branch feat/e06s01-final-cut merged to main
+    - e06s01 (final cut) DONE - 27 tests
+    - e06s02 (audio: Music3 golden graph using snapshot music3 model filenames + capability failure when models absent, run_music writes audio/music.wav (flac->wav ffmpeg) + audio/music.json resume digest/reference audio caption/source ids, deterministic lyric chorus when instrumental false+lyrics null marked derived, dialogue mapper via shot_hint/beat order + dialogue.wav extraction or dialogue_unavailable with reason + voice sample reference/casting note) PARTIAL - 23 new tests (314 total, 4 live skipped); t04 live music smoke SKIPPED because minimax_music3 model files are absent on cruisah (Music3 nodes present); branch feat/e06s02-music-dialogue merged to main
   next: >-
-    build e06s02 (MiniMax Music 3 graph and music CLI, lyric draft, dialogue tracks/mapping) with develop-tdd on branch feat/e06s02-music-dialogue
+    e06s02 t01-t03 (music graph/runner, lyric draft, dialogue mapping/provenance) implemented + 23 tests passing; t04 live music smoke BLOCKED: cruisah has Music3 nodes but no minimax_music3_* model files
   blockers: none
-  drns: e06s01 done (final cut, 27 passed, 291 total; real ffmpeg assemble ok)
+  drns: e06s02 offline done (23 passed, 314 total); BLOCKED on minimax_music3 model files for live smoke
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

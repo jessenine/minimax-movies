@@ -34,4 +34,4 @@ checklist:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
-next_action: kickoff-branch feat/e06s02-music-dialogue then develop-tdd on e06s02 (MiniMax Music 3 graph + music CLI, deterministic lyric draft, dialogue mapping/tracks); epics e01-e05 done and e06s01 (final cut assemble) is done
+next_action: e06s02 t01-t03 done offline (Music 3 graph/runner, deterministic lyric draft, dialogue mapping/provenance). BLOCKED — e06s02 t04 live music smoke requires minimax_music3_dit_fp16.safetensors, minimax_music3_text_encoder_pruned_int8_convrot.safetensors and minimax_music3_dav.safetensors installed on cruisah (nodes present, model files absent -> live test skips with capability message). After models are installed run `python -m pytest -m live tests/live/test_music_live.py`; then e07s01.

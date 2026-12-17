@@ -10,6 +10,7 @@ from pathlib import Path
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
 from minimax_movies.errors import (
     AssembleError,
+    AudioError,
     CapabilityError,
     ClipProbeError,
     QaError,
@@ -92,6 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     assemble.add_argument("movie_dir", help="movie folder with plan.yaml and finished shots/")
     assemble.add_argument("--allow-partial", action="store_true", help="build a work-in-progress cut from finished shots")
     assemble.add_argument("--no-music", action="store_true", help="assemble without music even when the brief enables it")
+
+    music = sub.add_parser("music", help="render the MiniMax Music 3 bed and expose dialogue tracks")
+    music.add_argument("movie_dir", help="movie folder containing brief.yaml and plan.yaml")
+    music.add_argument("--force", action="store_true", help="re-render music even when input digest matches")
+    music.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
     return parser
 
@@ -425,6 +431,32 @@ def _assemble(args: argparse.Namespace) -> int:
     return 0
 
 
+def _music(args: argparse.Namespace) -> int:
+    from minimax_movies.audio.dialogue import run_dialogue
+    from minimax_movies.audio.music import run_music
+    from minimax_movies.comfy.client import ComfyClient
+    from minimax_movies.comfy.workers import load_workers_config
+
+    cfg = load_workers_config()
+    client = ComfyClient.from_config(cfg)
+    if args.url:
+        client.base_url = args.url.rstrip("/")
+    manifest = run_music(args.movie_dir, client, cfg, force=args.force)
+    dialogue_manifest = None
+    if (Path(args.movie_dir) / "plan.yaml").is_file():
+        dialogue_manifest = run_dialogue(args.movie_dir, cfg)
+    if manifest.get("status") == "disabled":
+        print("music: disabled; audio/music.json records the no-op")
+    else:
+        print(
+            f"music: {manifest['file']} ({manifest['duration_seconds']:g}s, "
+            f"sha256 {manifest['digest'][:12]})"
+        )
+    if dialogue_manifest is not None:
+        print(f"dialogue: {len(dialogue_manifest['shots'])} shot(s) with dialogue expectations")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -456,6 +488,8 @@ def main(argv: list[str] | None = None) -> int:
             return _shoot(args)
         if args.command == "assemble":
             return _assemble(args)
+        if args.command == "music":
+            return _music(args)
     except (
         BriefError,
         QuestionBankError,
@@ -469,6 +503,7 @@ def main(argv: list[str] | None = None) -> int:
         ClipProbeError,
         QaError,
         AssembleError,
+        AudioError,
         FileNotFoundError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)

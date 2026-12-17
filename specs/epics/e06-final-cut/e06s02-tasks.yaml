@@ -2,12 +2,12 @@ story: e06s02
 story_id: e06s02
 epic: e06
 title: Music bed and dialogue audio
-status: failing
+status: failing  # t04 live music smoke blocked: minimax_music3 models absent on cruisah
 spec: e06s02-music-and-dialogue.md
 tasks:
   - id: t01
     title: MiniMax Music 3 graph and music generation
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/audio/music.py builds the MiniMax Music 3 graph (MiniMaxMusic3TextEncode
@@ -17,7 +17,7 @@ tasks:
 
   - id: t02
     title: Deterministic lyric draft when a song is requested
-    status: failing
+    status: passing
     risk: P2
     detail: >
       When sound.music.instrumental is false and lyrics is null, a short chorus is drafted
@@ -27,7 +27,7 @@ tasks:
 
   - id: t03
     title: Dialogue to shot mapping and provenance
-    status: failing
+    status: passing
     risk: P1
     detail: >
       words.dialogue lines are mapped to shots via shot_hint or beat order, recorded in the plan
