@@ -43,13 +43,124 @@ def load_workers_config(path: str | Path | None = None) -> dict:
     return data
 
 
+def validate_vision_backends(backends: Any) -> list[dict]:
+    """Validate the judge chain: every entry names a worker, url, model and a sane image cap."""
+    if not isinstance(backends, list) or not backends:
+        raise ValueError("vision_qa.backends must be a non-empty list")
+    seen: set[str] = set()
+    for index, backend in enumerate(backends):
+        if not isinstance(backend, dict):
+            raise ValueError(f"vision_qa.backends[{index}] must be a mapping")
+        name = str(backend.get("name") or "").strip()
+        if not name:
+            raise ValueError(f"vision_qa.backends[{index}] needs a name")
+        if name in seen:
+            raise ValueError(f"vision_qa.backends has duplicate backend name: {name}")
+        seen.add(name)
+        url = str(backend.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            raise ValueError(f"vision backend {name!r} needs an http(s) url")
+        if not str(backend.get("model") or "").strip():
+            raise ValueError(f"vision backend {name!r} needs a model")
+        kind = str(backend.get("kind") or "").strip()
+        if not kind:
+            raise ValueError(f"vision backend {name!r} needs a kind")
+        cap = backend.get("max_images_per_request")
+        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= _MAX_IMAGES):
+            raise ValueError(
+                f"vision backend {name!r} max_images_per_request must be 1..{_MAX_IMAGES} (got {cap!r})"
+            )
+        timeout = backend.get("timeout_seconds")
+        try:
+            timeout_value = float(timeout)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"vision backend {name!r} timeout_seconds must be a positive number (got {timeout!r})"
+            ) from None
+        if timeout_value <= 0:
+            raise ValueError(
+                f"vision backend {name!r} timeout_seconds must be positive (got {timeout!r})"
+            )
+    return list(backends)
+
+
 def load_vision_backends(config: dict | None = None, path: str | Path | None = None) -> list[dict]:
     if config is None:
         config = load_workers_config(path)
     backends = (config.get("vision_qa") or {}).get("backends") or []
     if not isinstance(backends, list):
         raise ValueError("vision_qa.backends must be a list")
-    return backends
+    return validate_vision_backends(backends)
+
+
+def _http_get(url: str, timeout: float) -> dict:
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _probe_url(backend: dict) -> str:
+    base_url = str(backend["url"]).rstrip("/")
+    if backend.get("kind") == "ollama":
+        return f"{base_url}/api/tags"
+    return f"{base_url}/models"
+
+
+def _listed_model_names(backend: dict, response: Any) -> list[str]:
+    if not isinstance(response, dict):
+        return []
+    if backend.get("kind") == "ollama":
+        models = response.get("models") or []
+        return [
+            str(entry.get("name") or entry.get("model") or "")
+            for entry in models
+            if isinstance(entry, dict)
+        ]
+    data = response.get("data") or []
+    return [str(entry.get("id") or "") for entry in data if isinstance(entry, dict)]
+
+
+def probe_vision_backends(
+    backends: list[dict] | None = None,
+    *,
+    get: Callable[[str, float], dict] | None = None,
+    probe_timeout: float = 3.0,
+) -> list[dict]:
+    """Probe every configured vision backend; unreachable ones are reported, never raised."""
+    if backends is None:
+        backends = load_vision_backends()
+    getter = get or _http_get
+    results: list[dict] = []
+    for backend in backends:
+        name = str(backend.get("name") or backend.get("model") or "backend")
+        url = str(backend.get("url") or "")
+        model = str(backend.get("model") or "")
+        try:
+            timeout = float(backend.get("probe_timeout_seconds", probe_timeout))
+            response = getter(_probe_url(backend), timeout)
+            names = _listed_model_names(backend, response)
+            model_present = any(model == listed or listed.startswith(model) for listed in names)
+            results.append(
+                {
+                    "name": name,
+                    "url": url,
+                    "model": model,
+                    "reachable": bool(model_present),
+                    "model_present": model_present,
+                    "detail": "ok" if model_present else f"model {model!r} not listed",
+                }
+            )
+        except Exception as exc:  # unreachable backend is a warning, never a failure
+            results.append(
+                {
+                    "name": name,
+                    "url": url,
+                    "model": model,
+                    "reachable": False,
+                    "model_present": False,
+                    "detail": str(exc),
+                }
+            )
+    return results
 
 
 def _mime_for(path: Path) -> str:

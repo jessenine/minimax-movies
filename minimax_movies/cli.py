@@ -277,13 +277,15 @@ def _plan(args: argparse.Namespace) -> int:
 
 
 def _doctor(args: argparse.Namespace) -> int:
+    from minimax_movies import vision as base_vision
     from minimax_movies.comfy.capability import probe_capabilities
     from minimax_movies.comfy.client import ComfyClient
     from minimax_movies.comfy.workers import WorkerConfigError, load_workers_config
 
     try:
         cfg = load_workers_config()
-    except WorkerConfigError as exc:
+        vision_backends = base_vision.load_vision_backends(config={"vision_qa": cfg.vision_qa})
+    except (WorkerConfigError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
@@ -298,6 +300,12 @@ def _doctor(args: argparse.Namespace) -> int:
             print(
                 f"doctor: overflow {overflow.name} {overflow.base_url} "
                 f"(required_for_release={overflow.required_for_release})"
+            )
+        for backend in vision_backends:
+            print(
+                f"doctor: vision_qa {backend['name']} {backend['url']} "
+                f"(model {backend['model']}, kind {backend['kind']}, "
+                f"max_images {backend['max_images_per_request']})"
             )
         print("doctor: offline config ok (use --live to probe the primary worker)")
         return 0
@@ -339,6 +347,28 @@ def _doctor(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             print(f"overflow {overflow_info['worker']}: unreachable (warning only)")
+
+    vision_results = base_vision.probe_vision_backends(vision_backends)
+    snapshot["vision_backends"] = vision_results
+    for result in vision_results:
+        if result.get("reachable") and result.get("model_present"):
+            print(
+                f"vision_qa {result['name']}: reachable "
+                f"(model {result.get('model', 'unknown')})"
+            )
+        elif result.get("reachable"):
+            print(
+                f"warning: vision_qa {result['name']} reachable but model not listed: "
+                f"{result.get('detail')}",
+                file=sys.stderr,
+            )
+            print(f"vision_qa {result['name']}: model missing (warning only)")
+        else:
+            print(
+                f"warning: vision_qa {result['name']} unreachable: {result.get('detail')}",
+                file=sys.stderr,
+            )
+            print(f"vision_qa {result['name']}: unreachable (warning only)")
 
     if args.write:
         write_path = Path(args.write)
