@@ -2,12 +2,12 @@ story: e07s01
 story_id: e07s01
 epic: e07
 title: Overflow routing and vision backend fallback
-status: failing
+status: passing
 spec: e07s01-overflow-and-vision-fallback.md
 tasks:
   - id: t01
     title: Vision backend config and probes
-    status: failing
+    status: passing
     risk: P2
     detail: >
       config/workers.yaml vision_qa.backends carries local-deepseek-1214, local-qwen4 and
@@ -17,7 +17,7 @@ tasks:
 
   - id: t02
     title: Overflow router policy
-    status: failing
+    status: passing
     risk: P2
     detail: >
       minimax_movies/comfy/router.py exposes route(job_kind, primary_queue_depth,
@@ -28,7 +28,7 @@ tasks:
 
   - id: t03
     title: Vision backend fallthrough chain
-    status: failing
+    status: passing
     risk: P2
     detail: >
       The vision judge walks the configured backend chain in order, recording each attempt; a
@@ -38,7 +38,7 @@ tasks:
 
   - id: t04
     title: Live vision chain smoke
-    status: failing
+    status: passing
     risk: P2
     detail: >
       A -m live test runs the chain against a real contact sheet and asserts a parsed verdict and a

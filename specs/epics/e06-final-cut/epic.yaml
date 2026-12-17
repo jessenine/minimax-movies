@@ -1,6 +1,6 @@
 epic: e06
 title: Sound and final cut assembly
-status: in_progress
+status: done
 release: "0.1.0"
 wsjf: 5.5
 wsjf_breakdown:
@@ -20,7 +20,7 @@ stories:
     verify: "python -m pytest tests/assemble/test_concat.py tests/assemble/test_title_card.py tests/assemble/test_audio_mux.py tests/assemble/test_final_probe.py"
   - id: e06s02
     title: Music bed and dialogue audio
-    status: in_progress
+    status: done
     spec: e06s02-music-and-dialogue.md
     tasks: e06s02-tasks.yaml
     verify: "python -m pytest tests/audio/test_music.py tests/audio/test_lyrics.py tests/audio/test_dialogue.py"

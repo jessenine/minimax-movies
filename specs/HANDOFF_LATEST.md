@@ -1,19 +1,17 @@
 # HANDOFF — minimax-movies (0.1.0 CLI movie pipeline)
 
-_Last updated: 2026-12-16. Main branch at `f3f29e6` (`feat(audio): Music 3 graph, lyric draft and dialogue provenance`)._
+_Last updated: 2026-12-17. Main branch carries all 0.1.0 epics e01–e07 on top of `f3f29e6`._
 
 ## TL;DR
 
-The CLI movie pipeline is built and green offline through **e06s01** (final cut assembly) and
-**e06s02 t01–t03** (music graph/runner, lyric draft, dialogue provenance):
+All **0.1.0 epics e01–e07 are done** and green offline + live:
 
-- full offline suite: **314 passed, 4 live skipped** (`python -m pytest tests`)
+- full offline suite: **347 passed, 5 live skipped** (`python -m pytest`)
 - live proofs passed: storyboard still on cruisah, one MiniMax H3 shot + ffprobe clip gate,
-  vision judge parsed verdict from the DeepSeek 1214 lane
-- **one blocker remains**: e06s02 **t04 live music smoke** skips because `cruisah` has the
-  MiniMax Music 3 **nodes** registered but **no Music 3 model files** on disk. Installing
-  `minimax_music3_*` models is an external/human decision (large downloads; source URL not
-  chosen). The live test skips honestly with a capability message; offline tests are unaffected.
+  vision judge parsed verdict from the DeepSeek 1214 lane, **MiniMax Music 3 live music smoke**
+  (after installing the models on cruisah 2026-12-17), and the **live vision chain smoke**
+- **next step**: the full live end-to-end run of the example movie (doctor → plan → storyboard →
+  shoot → music → assemble) has not been done as one movie yet.
 
 ## Where the work stands
 
@@ -26,11 +24,11 @@ The CLI movie pipeline is built and green offline through **e06s01** (final cut 
 | e05s01 H3 shot render + clip probe | done | 33 tests; live cruisah H3 smoke 90 frames, 384×224, 3.75 s, probe passed |
 | e05s02 shot QA + bounded retry | done | 37 tests; live DeepSeek 1214 judge returned parsed verdict (2.46 s) |
 | e06s01 final cut assembly | done | 27 tests; real ffmpeg assemble with music + ffprobe gate passed |
-| e06s02 music + dialogue | **in_progress** — t01–t03 passing, **t04 blocked** | 23 tests; live music smoke skips: missing `minimax_music3_*` model files |
+| e06s02 music + dialogue | done | 23 tests; live music smoke passed on cruisah after installing `minimax_music3_*` models |
+| e07s01 overflow + vision fallback | done | 33 tests (vision backends/config/probes, overflow router, chain fallthrough) + live vision chain smoke |
 
 Status files (authoritative): `specs/execution-status.yaml`, `specs/planning-status.yaml`,
-`specs/state.yaml`. `e06s02-tasks.yaml`: t01–t03 `passing`, t04 `failing` (blocked). `e06` epic is
-`in_progress`; `e07s01` (overflow routing + vision backend fallback) is backlog.
+`specs/state.yaml`. All epics e01–e07 are `done`; no active epic/story.
 
 ### Commits landed this session (main)
 
@@ -41,6 +39,7 @@ Status files (authoritative): `specs/execution-status.yaml`, `specs/planning-sta
 | `def4c9b` | e05s02 QA contact sheet, DeepSeek 1214 → Qwen4 → jix-omen judge chain, draft 1 / polished 3 retry, `shoot --qa/--qa-strict` |
 | `81d2fe2` | e06s01 final cut: normalize/concat, title/credits cards, audio mux, subtitles, ffprobe gate, `assemble` CLI |
 | `f3f29e6` | e06s02 t01–t03: Music 3 graph/runner, deterministic lyric draft, dialogue mapping/provenance |
+| (e07 branch) | e07s01: vision chain validation/probes + doctor warnings, overflow router + storyboard overflow/fallback, chain fallthrough validation, live vision chain smoke; e06s02 t04 marked passing after Music 3 models installed |
 
 Red test commits for TDD verification: `4ef3b9d`, `6c3a45a`, `aa6438f`, `f85fdf5`, `1fc56aa`.
 
@@ -63,38 +62,45 @@ All worker commands accept `--url` to override the primary worker (used by fake-
 planned shot `shot.json` status `done` unless `--allow-partial`; it writes `final/<slug>.mp4`,
 `final/manifest.json`, optional `final/<slug>.srt`.
 
-## Blocker and next steps (priority order)
+## Next steps (priority order)
 
-1. **e06s02 t04 — install Music 3 model files on cruisah.** Nodes are present
-   (`MiniMaxMusic3TextEncode`, `EmptyMiniMaxMusic3LatentAudio`, etc.) but loader choices contain
-   no Music 3 files. The ComfyUI blueprint
-   `/home/shade/ComfyUI/blueprints/Text to Music (MiniMax Music 3).json` names:
-   - `minimax_music3_dit_fp16.safetensors` (UNETLoader)
-   - `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (CLIPLoader, type `minimax`)
-   - `minimax_music3_dav.safetensors` (VAELoader)
-   Decision needed: tell the agent where to fetch them / approve downloading, or explicitly
-   accept skipping the live music smoke. After install, confirm `/object_info` loader choices
-   include them, then run:
-   ```bash
-   python -m pytest -m live tests/live/test_music_live.py
-   ```
-   When it passes: set `e06s02-tasks.yaml` story/t04 status `passing`, `execution-status.yaml`
-   and `epic.yaml` e06/e06s02 to `done`, update `planning-status.yaml`/`state.yaml`, run the
-   spec gates, commit/merge. Do not mark passing while the live test skips.
-2. **e07s01** — overflow routing + vision backend fallback (backlog; read
-   `specs/epics/e07-*/e07s01-*.md` and tasks before starting).
-3. **Full live end-to-end run of the example movie** has not been done: storyboard, H3 shot and
-   vision judge were each live-proven separately, and assemble was real-ffmpeg-tested with
-   synthetic clips + music, but all four example shots + music + dialogue + assemble as one
-   movie awaits Music 3 models.
+1. **Full live end-to-end run of the example movie** (`tiny-robot-mars`): `doctor --live --write
+   .cache/capabilities.json` → `plan` → `storyboard` → `shoot` → `music` → `assemble` → `status`
+   as one movie, until `final/<slug>.mp4` passes the ffprobe gate. Everything is live-proven
+   separately but not yet as a single end-to-end run.
+2. Optional: keep `HANDOFF_LATEST.md`/`state.yaml` current after that run.
+
+## Music 3 models installed on cruisah (2026-12-17)
+
+From `Comfy-Org/MiniMax-Music-3` on Hugging Face into `/home/shade/ComfyUI/models/` (ComfyUI
+picks new files up without restart):
+
+- `diffusion_models/minimax_music3_dit_fp16.safetensors` (4.91 GB) — UNETLoader
+- `text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (9.20 GB) — CLIPLoader, type `minimax`
+- `vae/minimax_music3_dav.safetensors` (216 MB) — VAELoader
+
+SSH to cruisah works as user `shade` with `-i ~/.ssh/id_ed25519_v2` (the `cruisah` alias in
+`~/.ssh/config` uses `jnine`, which fails publickey); the remote shell is bash.
 
 ## Contract details worth knowing before editing
 
 - **Capability snapshot** (`capabilities.json` under the movie dir, or `.cache/capabilities.json`
   from `doctor --live --write`) is read by storyboard/shoot/music; if absent it is probed and
   written. `model_choices` records loader choices filtered to MiniMax markers, so Music 3 files
-  appear automatically once installed. Music graph builder raises `CapabilityError` (field
-  `unet_name` etc.) with an actionable message when Music 3 models are absent.
+  appear automatically once installed. `doctor --live` also probes all three vision backends
+  (`probe_vision_backends`, injectable `_http_get`, 3 s probe timeout) and appends
+  `vision_backends` to the snapshot; unreachable backends are warnings, never a failure.
+  Music graph builder raises `CapabilityError` (field `unet_name` etc.) with an actionable
+  message when Music 3 models are absent.
+- **Overflow router** (`minimax_movies/comfy/router.py`): `route(job_kind, primary_queue_depth,
+  jix_omen_reachable)` / `route_for_config(config, ...)`; only `keyframe_still` overflows, only
+  when reachable and depth > `worker_policy.overflow_queue_depth` (2). `run_storyboard(...
+  overflow_client=...)` records `worker`, `requested_worker` and `fallback` per still; a jix-omen
+  submit/upload failure falls back to cruisah with the reason recorded. `storyboard` CLI takes
+  `--overflow-url` and builds a 2 s / 0-retry overflow client.
+- **Vision chain** (`minimax_movies/vision.py`): `validate_vision_backends` rejects missing
+  name/url/model/kind, non-http url, duplicate names, image cap outside 1..4 and non-positive
+  timeout; `load_vision_backends` and an explicit `judge(backends=...)` both validate.
 - **H3 graph** (`minimax_movies/shoot/h3_graph.py`): `UNETLoader` picks `fl2va` for
   image-to-video / `ref2va` for reference-to-video; `VAELoader` video + audio VAEs; model passes
   through `MiniMaxH3ContextWindows` (124 frames, overlap 39, pyramid, freenoise) only when
@@ -158,8 +164,8 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
   `SaveVideo` (mp4 history under `images`), `SaveAudio`/`SaveAudioAdvanced` (history under
   `audio`, flac filename), `/upload/image`, `/view`, scheduled `/prompt` failures
   (`prompt_failure_statuses`). Live tests auto-skip unless `-m live` (`tests/live/conftest.py`).
-- **YAML/spec gates**: `specs/planning-status.yaml` unquoted scalar with `: ` breaks
-  `validate-specs-yaml.sh` — use ` — ` instead. Gates after status edits:
+- **YAML/spec gates**: `specs/planning-status.yaml` unquoted scalar containing `: ` breaks
+  `validate-specs-yaml.sh` — use `>-` folded block or ` — ` instead. Gates after status edits:
   `bash scripts/validate-specs-yaml.sh`, `bash scripts/lib/plan-consistency-check.sh specs/epics/<epic>`,
   `bash scripts/golden-g12-status-consistency.sh`, `bash scripts/audit-compliance.sh --dry-run <feature>`.
 - **Y: root rule**: nothing loose at `Y:\`; temp work goes under `Y:\tmp\<purpose>\` and is

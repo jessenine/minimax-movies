@@ -2,7 +2,7 @@ project: minimax-movies
 release: 0.1.0
 active_flow: develop_tdd
 phase: build
-updated: 2026-12-16
+updated: 2026-12-17
 decisions:
   - id: D-01
     decision: Python 3.11+ CLI package (stdlib HTTP + PyYAML + pytest + ffmpeg), not a Node app
@@ -35,14 +35,16 @@ workspace_facts:
   - jix-omen (192.168.1.215) Ollama :11434 serves qwen2.5vl:7b; its ComfyUI :8188 did not answer 2026-12-16; desktop sleeps ~00:30-06:30; SSH from Skadoosh denied.
   - Local DeepSeek 1214 vision lane at http://192.168.1.200:8000/v1 (model DeepSeek-V4.1-Flash-1214-EXL3-Spark-TP2, 1M ctx, max 4 images/request, reasoning needs max_tokens>=1500); old :8888 lane refused connections.
   - Local Qwen4 vision lane at http://192.168.1.251:8888/v1 (Qwen4-35B-A3B, vision true, max 4 images/request).
+  - ssh to cruisah works as shade with ~/.ssh/id_ed25519_v2 (jnine alias in ssh config fails); cruisah model dirs live at /home/shade/ComfyUI/models/{diffusion_models,text_encoders,vae}; ComfyUI picks up new model files without restart.
+  - MiniMax Music 3 model files installed on cruisah 2026-12-17 from Comfy-Org/MiniMax-Music-3 (HF): diffusion_models/minimax_music3_dit_fp16.safetensors (4.91 GB), text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors (9.20 GB), vae/minimax_music3_dav.safetensors (216 MB).
   - specs/execution-status.yaml is the sole source of truth for story status.
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e06s02-t04
-  action: BLOCKED external — install MiniMax Music 3 model files on cruisah (minimax_music3_dit_fp16.safetensors, minimax_music3_text_encoder_pruned_int8_convrot.safetensors, minimax_music3_dav.safetensors) so the live music smoke can render; offline t01-t03 (music graph/runner, lyric draft, dialogue mapping/provenance) are done
-  command: "python -m pytest -m live tests/live/test_music_live.py"
-  pass_criterion: live test renders audio/music.wav non-empty with plausible duration; currently skips with CapabilityError explaining the missing minimax_music3 model files
+  id: full-live-run
+  action: run the example movie end to end live on cruisah (doctor -> plan -> storyboard -> shoot -> music -> assemble)
+  command: "python -m minimax_movies doctor --live --write .cache/capabilities.json"
+  pass_criterion: final/<slug>.mp4 plays with planned duration and streams (ffprobe gate passes)
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -60,9 +62,12 @@ handoff:
     - e06s01 (final cut) DONE - 27 tests
     - e06s02 (audio: Music3 golden graph using snapshot music3 model filenames + capability failure when models absent, run_music writes audio/music.wav (flac->wav ffmpeg) + audio/music.json resume digest/reference audio caption/source ids, deterministic lyric chorus when instrumental false+lyrics null marked derived, dialogue mapper via shot_hint/beat order + dialogue.wav extraction or dialogue_unavailable with reason + voice sample reference/casting note) PARTIAL - 23 new tests (314 total, 4 live skipped); t04 live music smoke SKIPPED because minimax_music3 model files are absent on cruisah (Music3 nodes present); branch feat/e06s02-music-dialogue merged to main
   next: >-
-    e06s02 t01-t03 (music graph/runner, lyric draft, dialogue mapping/provenance) implemented + 23 tests passing; t04 live music smoke BLOCKED: cruisah has Music3 nodes but no minimax_music3_* model files
+    e06s02 t04 live music smoke PASSED after installing MiniMax Music 3 models on cruisah 2026-12-17;
+    e07s01 (vision backend validation/probes, overflow router + storyboard overflow/fallback, vision
+    chain fallthrough, live vision chain smoke) DONE. All 0.1.0 epics done; next is the full live
+    end-to-end run of the example movie.
   blockers: none
-  drns: e06s02 offline done (23 passed, 314 total); BLOCKED on minimax_music3 model files for live smoke
+  drns: all epics e01-e07 done; run the example movie end to end live
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

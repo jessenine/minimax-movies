@@ -1,6 +1,6 @@
 release: 0.1.0
-updated: 2026-12-16
-active_epic: e06
+updated: 2026-12-17
+active_epic: null
 active_story: null
 epics:
   e01: done
@@ -8,8 +8,8 @@ epics:
   e03: done
   e04: done
   e05: done
-  e06: in_progress
-  e07: backlog
+  e06: done
+  e07: done
 stories:
   e01s01:
     status: done
@@ -52,11 +52,11 @@ stories:
     epic: e06
     title: Concatenate shots and mux audio into the final cut
   e06s02:
-    status: in_progress
+    status: done
     epic: e06
     title: Music bed and dialogue audio
   e07s01:
-    status: backlog
+    status: done
     epic: e07
     title: Overflow routing and vision backend fallback
 development_status:
@@ -70,5 +70,5 @@ development_status:
   e05s01: done
   e05s02: done
   e06s01: done
-  e06s02: in_progress
-  e07s01: backlog
+  e06s02: done
+  e07s01: done

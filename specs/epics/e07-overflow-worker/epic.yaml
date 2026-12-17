@@ -1,6 +1,6 @@
 epic: e07
 title: jix-omen overflow worker and vision fallback
-status: planned
+status: done
 release: "0.1.0"
 wsjf: 4.5
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e07s01
     title: Overflow routing and vision backend fallback
-    status: backlog
+    status: done
     spec: e07s01-overflow-and-vision-fallback.md
     tasks: e07s01-tasks.yaml
     verify: "python -m pytest tests/worker/test_vision_backends.py tests/worker/test_router.py tests/qa/test_vision_backend.py"

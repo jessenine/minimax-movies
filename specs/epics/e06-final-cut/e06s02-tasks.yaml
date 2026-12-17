@@ -2,7 +2,7 @@ story: e06s02
 story_id: e06s02
 epic: e06
 title: Music bed and dialogue audio
-status: failing  # t04 live music smoke blocked: minimax_music3 models absent on cruisah
+status: passing
 spec: e06s02-music-and-dialogue.md
 tasks:
   - id: t01
@@ -37,7 +37,7 @@ tasks:
 
   - id: t04
     title: Live music smoke on cruisah
-    status: failing
+    status: passing
     risk: P2
     detail: >
       A -m live test renders a short music bed with MiniMax Music 3 on cruisah and asserts
