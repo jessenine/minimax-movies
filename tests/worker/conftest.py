@@ -48,9 +48,18 @@ class FakeComfyServer:
                     }
                 }
             },
+            "MiniMaxH3ReferenceToVideo": {
+                "input": {"required": {"model": [["minimax_h3.safetensors"]]}}
+            },
+            "MiniMaxH3ContextWindows": {"input": {"required": {}}},
+            "MiniMaxH3ImageConditioning": {"input": {"required": {}}},
+            "MiniMaxH3AddGuide": {"input": {"required": {}}},
+            "MiniMaxH3SigmaShift": {"input": {"required": {}}},
+            "EmptyMiniMaxH3LatentAV": {"input": {"required": {}}},
             "MiniMaxMusic3TextEncode": {
                 "input": {"required": {"clip": [["minimax_music_clip.safetensors"]]}}
             },
+            "EmptyMiniMaxMusic3LatentAudio": {"input": {"required": {}}},
         }
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None

@@ -20,12 +20,12 @@ def test_doctor_offline_prints_primary_worker(capsys):
 
 
 def test_doctor_live_against_fake_worker(fake_comfy, capsys):
-    code, out, err = _run(capsys, "doctor", "--live", "--url", fake_comfy.base_url)
+    code, out, err = _run(capsys, "doctor", "--live", "--url", fake_comfy.base_url, "--overflow-url", fake_comfy.base_url)
     assert code == 0, out + err
     assert "0.49.0" in out
     assert "NVIDIA GeForce RTX 3060" in out
     assert "VRAM" in out and "12.0 GB" in out
-    assert "nodes" in out.lower() and "2" in out
+    assert "nodes" in out.lower() and "9" in out
 
 
 def test_doctor_live_unreachable_exits_nonzero(capsys):
