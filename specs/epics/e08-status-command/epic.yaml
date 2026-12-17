@@ -1,0 +1,26 @@
+epic: e08
+title: Movie workspace status report
+status: backlog
+release: "0.1.0"
+wsjf: 4.0
+wsjf_breakdown:
+  business_value: 6
+  time_criticality: 5
+  risk_reduction: 6
+  job_size: 3
+goal: >
+  One command lists every shot in a movie workspace and where it is in the pipeline
+  (planned, stilled, rendered, qa_passed, assembled) so a session can resume anywhere without
+  guessing from the filesystem.
+stories:
+  - id: e08s01
+    title: Status command for a movie workspace
+    status: backlog
+    spec: e08s01-status-report.md
+    tasks: e08s01-tasks.yaml
+    verify: "python -m pytest tests/status/test_status.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - the command reports planned, stilled, rendered, qa_passed and assembled from the workspace
+    without touching the worker

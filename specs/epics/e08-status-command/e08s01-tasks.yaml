@@ -1,0 +1,17 @@
+story: e08s01
+story_id: e08s01
+epic: e08
+title: Status command for a movie workspace
+status: failing
+spec: e08s01-status-report.md
+tasks:
+  - id: t01
+    title: Pure workspace status report and status CLI verb
+    status: failing
+    risk: P2
+    detail: >
+      minimax_movies/status/report.py derives each shot's state from plan.yaml,
+      storyboard/manifest.json, shots/<shot-id>/shot.json and final/manifest.json; the CLI adds
+      the status verb with a text listing and --json output, exits 1 naming a missing plan.yaml,
+      and never calls a worker.
+    verify: python -m pytest tests/status/test_status.py

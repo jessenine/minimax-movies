@@ -23,10 +23,10 @@ checklist:
     evidence: specs/product/VISION_LATEST.yaml + docs/INTERVIEW_PLAYBOOK.md + docs/MOVIE_LOOP.md
   plan-release:
     status: done
-    evidence: specs/release-plan.yaml (7 epics, WSJF scored 9.0..4.5, release gate listed)
+    evidence: specs/release-plan.yaml (8 epics, WSJF scored 9.0..4.0, release gate listed)
   slice-tasks:
     status: done
-    evidence: 12 stories across specs/epics/e01..e07 with epic.yaml + story spec (includes e01s03 source intake)
+    evidence: 13 stories across specs/epics/e01..e08 with epic.yaml + story spec (includes e01s03 source intake and e08s01 status verb)
   plan-work:
     status: done
     evidence: every story has a countable spec and a -tasks.yaml with runnable fail-closed verify commands

@@ -109,3 +109,15 @@ epics:
       job_size: 4
     stories:
       - e07s01
+  - id: e08
+    title: Movie workspace status report
+    file: epics/e08-status-command/epic.yaml
+    capsule_dir: epics/e08-status-command
+    wsjf: 4.0
+    wsjf_breakdown:
+      business_value: 6
+      time_criticality: 5
+      risk_reduction: 6
+      job_size: 3
+    stories:
+      - e08s01
