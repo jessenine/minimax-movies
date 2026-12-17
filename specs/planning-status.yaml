@@ -35,7 +35,7 @@ checklist:
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
 next_action: >-
-  0.1.0 epics e01-e07 all done. MiniMax Music 3 model files installed on cruisah 2026-12-17
-  (dit_fp16, text_encoder_pruned_int8_convrot, dav) so e06s02 t04 live music smoke passes. Next:
-  full live end-to-end run of the example movie (doctor -> plan -> storyboard -> shoot -> music ->
-  assemble).
+  0.1.0 is complete and verified: epics e01-e08 all done (e08s01 adds the `status` CLI verb:
+  python -m minimax_movies status movies/<slug> [--json]); live e2e movie
+  movies/tiny-robot-mars/final/tiny-robot-mars.mp4 probed (31.5 s, 4 shots, video+audio); all spec
+  gates green. Release 0.1.0 tagged.

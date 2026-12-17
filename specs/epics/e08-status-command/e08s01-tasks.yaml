@@ -2,12 +2,12 @@ story: e08s01
 story_id: e08s01
 epic: e08
 title: Status command for a movie workspace
-status: failing
+status: passing
 spec: e08s01-status-report.md
 tasks:
   - id: t01
     title: Pure workspace status report and status CLI verb
-    status: failing
+    status: passing
     risk: P2
     detail: >
       minimax_movies/status/report.py derives each shot's state from plan.yaml,

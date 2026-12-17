@@ -100,6 +100,10 @@ def build_parser() -> argparse.ArgumentParser:
     music.add_argument("--force", action="store_true", help="re-render music even when input digest matches")
     music.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
+    status = sub.add_parser("status", help="list every shot and its pipeline state")
+    status.add_argument("movie_dir", help="movie folder containing plan.yaml")
+    status.add_argument("--json", action="store_true", help="print the structured report as JSON")
+
     return parser
 
 
@@ -494,6 +498,17 @@ def _music(args: argparse.Namespace) -> int:
     return 0
 
 
+def _status(args: argparse.Namespace) -> int:
+    from minimax_movies.status.report import build_status, format_status
+
+    report = build_status(args.movie_dir)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(format_status(report))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -527,6 +542,8 @@ def main(argv: list[str] | None = None) -> int:
             return _assemble(args)
         if args.command == "music":
             return _music(args)
+        if args.command == "status":
+            return _status(args)
     except (
         BriefError,
         QuestionBankError,

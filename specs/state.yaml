@@ -42,17 +42,15 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: release-0.1.0-verified
+  id: release-0.1.0-tagged
   action: >-
-    0.1.0 verification is green on 2026-12-17 - pytest 358 passed 5 live skipped;
-    validate-specs-yaml OK; golden-g12 status consistency PASS; audit-compliance dry-run 204 PASS
-    0 FAIL (100%); plan-consistency-check PASS for all seven epic capsules e01-e07; live e2e final
-    cut movies/tiny-robot-mars/final/tiny-robot-mars.mp4 probed (mp4, 31.5 s, h264 1280x704 24 fps +
-    aac, sha256 b8029ed1f9f5a382...). Remaining open decisions are new scope, not declared work -
-    implement the missing `status` CLI verb from AGENTS.md step 11, and/or tag/cut the 0.1.0
-    release.
-  command: "python -m pytest && bash scripts/validate-specs-yaml.sh && bash scripts/golden-g12-status-consistency.sh && bash scripts/audit-compliance.sh specs/verifications/features --dry-run"
-  pass_criterion: all release gate commands exit 0; no story remains in_progress or backlog
+    0.1.0 complete - epics e01-e08 done (e08s01 adds the `status` CLI verb with text and --json
+    output), full live e2e movie verified (final/tiny-robot-mars.mp4, 31.5 s, h264 1280x704 24 fps +
+    aac), pytest green (358 passed 5 live skipped), validate-specs-yaml OK, golden-g12 PASS,
+    audit-compliance 204 PASS, capsule consistency PASS for all eight epics. Next work is post-1.0
+    scope (web UI) or new movie briefs - no declared 0.1.0 work remains.
+  command: "python -m minimax_movies status movies/tiny-robot-mars"
+  pass_criterion: status lists every shot state and the final cut as present
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired

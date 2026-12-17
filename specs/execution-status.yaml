@@ -10,7 +10,7 @@ epics:
   e05: done
   e06: done
   e07: done
-  e08: backlog
+  e08: done
 stories:
   e01s01:
     status: done
@@ -61,7 +61,7 @@ stories:
     epic: e07
     title: Overflow routing and vision backend fallback
   e08s01:
-    status: backlog
+    status: done
     epic: e08
     title: Status command for a movie workspace
 development_status:
@@ -77,4 +77,4 @@ development_status:
   e06s01: done
   e06s02: done
   e07s01: done
-  e08s01: backlog
+  e08s01: done

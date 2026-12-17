@@ -1,6 +1,6 @@
 epic: e08
 title: Movie workspace status report
-status: backlog
+status: done
 release: "0.1.0"
 wsjf: 4.0
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e08s01
     title: Status command for a movie workspace
-    status: backlog
+    status: done
     spec: e08s01-status-report.md
     tasks: e08s01-tasks.yaml
     verify: "python -m pytest tests/status/test_status.py"

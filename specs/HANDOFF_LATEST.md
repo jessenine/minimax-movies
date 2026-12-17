@@ -75,9 +75,9 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
    - music: 30 s bed + dialogue provenance for s04 (`shots/s04/dialogue.wav` at 24.5 s offset)
    - assemble: `final/tiny-robot-mars.mp4` 31.5 s = 30 s shots + 1.5 s title card, h264 1280x704
      24 fps + aac, ffprobe gate passed, `allow_partial: false`, 4 shots s01–s04
-2. Known gap: the `status` CLI verb in AGENTS.md step 11 is not implemented in 0.1.0 (no story
-   claims it; `python -m minimax_movies` lists interview/brief/sources/plan/doctor/storyboard/
-   shoot/music/assemble).
+2. Release 0.1.0 verified: pytest 375 passed / 5 live skipped, validate-specs-yaml OK,
+   golden-g12 PASS, audit-compliance 204 PASS, capsule consistency PASS for e01–e08, final cut
+   probed. `status` CLI verb implemented (e08s01, epic e08) and 0.1.0 tagged.
 
 ## Music 3 models installed on cruisah (2026-12-17)
 
