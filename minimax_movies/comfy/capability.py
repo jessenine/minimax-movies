@@ -25,6 +25,7 @@ LOADER_FIELDS = {
     "VAELoader": ("vae_name",),
     "CLIPLoader": ("clip_name",),
     "DualCLIPLoader": ("clip_name1", "clip_name2"),
+    "LoraLoaderModelOnly": ("lora_name",),
 }
 H3_MARKERS = ("minimax", "h3", "music3")
 
@@ -189,6 +190,9 @@ def probe_capabilities(
                 if any(marker in value.lower() for marker in H3_MARKERS)
             ]
             if not filtered:
+                if loader == "LoraLoaderModelOnly":
+                    # LoRA choices are optional; turbo mode fails closed when none is probed.
+                    continue
                 raise CapabilityError(
                     f"node {loader} field {field} offers no MiniMax H3/Music model files",
                     node=loader,

@@ -190,7 +190,7 @@ def test_turbo_mode_inserts_probed_lora_and_uses_turbo_steps(movie_dir):
     ctx_id, ctx = grouped["MiniMaxH3ContextWindows"][0]
     assert ctx["inputs"]["model"] == [lora_id, 0]
     scheduler = grouped["BasicScheduler"][0][1]["inputs"]
-    assert scheduler["model"] == [lora_id, 0]
+    assert scheduler["model"] == [ctx_id, 0]
     assert scheduler["steps"] == 8
     assert grouped["KSamplerSelect"][0][1]["inputs"]["sampler_name"] == "res_multistep"
 

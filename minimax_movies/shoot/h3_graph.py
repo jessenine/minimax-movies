@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from minimax_movies.errors import CapabilityError, ShootError
+from minimax_movies.shoot.h3_prompt import ENGINE_R2V as PROMPT_R2V, build_h3_prompt
 from minimax_movies.shoot.trim import h3_grid_length
 
 CONTEXT_WINDOW_FRAMES = 124
@@ -56,6 +57,8 @@ def build_h3_graph(
     capability: dict,
     render_defaults: dict | None = None,
     reference_images: list[str] | None = None,
+    *,
+    sound: dict | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Build the MiniMax H3 workflow graph for one plan shot."""
     defaults = render_defaults or {}
@@ -148,8 +151,12 @@ def build_h3_graph(
         (str(v) for v in weight_dtypes if "default" in str(v).lower()), "default"
     )
 
-    prompt = str(shot.get("prompt") or shot.get("action") or "")
+    prompt = build_h3_prompt(shot, engine=engine, sound=sound)
     seed = int(shot.get("seed") or 0)
+
+    sampler_name = str(defaults.get("h3_sampler") or "res_multistep")
+    turbo_mode = bool(defaults.get("h3_turbo_mode", False))
+    steps = int(defaults.get("h3_steps", 20))
 
     graph: dict[str, dict[str, Any]] = {}
     graph["1"] = {
@@ -169,12 +176,43 @@ def build_h3_graph(
         "inputs": {"vae_name": audio_vae_name},
     }
 
-    model_ref: list[Any] = ["1", 0]
+    base_model_ref: list[Any] = ["1", 0]
+    if turbo_mode:
+        lora_pref = str(defaults.get("h3_turbo_lora") or "minimax_h3_fl2v_turbo")
+        lora_fields = model_choices.get("LoraLoaderModelOnly")
+        lora_values = (
+            lora_fields.get("lora_name")
+            if isinstance(lora_fields, dict) and isinstance(lora_fields.get("lora_name"), list)
+            else []
+        )
+        if not lora_values:
+            raise CapabilityError(
+                "turbo mode needs an H3 turbo LoRA from LoraLoaderModelOnly.lora_name; "
+                f"install a LoRA matching '{lora_pref}' on the worker and re-probe capabilities",
+                node="LoraLoaderModelOnly",
+                field="lora_name",
+            )
+        lora_name = next(
+            (str(v) for v in lora_values if lora_pref.lower() in str(v).lower()),
+            str(lora_values[0]),
+        )
+        graph["17"] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {
+                "model": ["1", 0],
+                "lora_name": lora_name,
+                "strength_model": 1.0,
+            },
+        }
+        base_model_ref = ["17", 0]
+        steps = int(defaults.get("h3_turbo_steps", 8))
+
+    model_ref: list[Any] = base_model_ref
     if length > CONTEXT_WINDOW_FRAMES:
         graph["16"] = {
             "class_type": context_node,
             "inputs": {
-                "model": ["1", 0],
+                "model": base_model_ref,
                 "context_length": CONTEXT_WINDOW_FRAMES,
                 "context_overlap": CONTEXT_WINDOW_OVERLAP,
                 "fuse_method": "pyramid",
@@ -215,10 +253,10 @@ def build_h3_graph(
             },
         }
 
-    graph["7"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    graph["7"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": sampler_name}}
     graph["8"] = {
         "class_type": "BasicScheduler",
-        "inputs": {"model": model_ref, "scheduler": "simple", "steps": 4, "denoise": 1.0},
+        "inputs": {"model": model_ref, "scheduler": "simple", "steps": steps, "denoise": 1.0},
     }
     graph["9"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": seed}}
     graph["10"] = {

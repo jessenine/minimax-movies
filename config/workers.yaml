@@ -76,6 +76,13 @@ render_defaults:
   poll_interval_seconds: 2
   job_timeout_seconds: 1800
   retry_on_worker_error: 1
+  # MiniMax H3 sampler settings (official Comfy template default is res_multistep + 20 steps).
+  h3_sampler: res_multistep
+  h3_steps: 20
+  # Turbo mode applies an 8-step H3 LoRA probed from LoraLoaderModelOnly.lora_name.
+  h3_turbo_mode: false
+  h3_turbo_steps: 8
+  h3_turbo_lora: minimax_h3_fl2v_turbo_8step
 
 vision_qa:
   # Judge chain, tried in order. First parseable verdict wins; the backend name is recorded.

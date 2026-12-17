@@ -252,6 +252,7 @@ def run_shots(
                 capability,
                 config.render_defaults,
                 reference_images=uploaded_refs or None,
+                sound=brief.get("sound") if isinstance(brief.get("sound"), dict) else None,
             )
 
         def render_take(take_seed: int) -> tuple[str, bytes, int]:
