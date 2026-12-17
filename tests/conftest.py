@@ -48,8 +48,10 @@ class FakeComfyServer:
         self.history_by_id: dict[str, dict] = {}
         self.images: dict[str, bytes] = {}
         self.videos: dict[str, bytes] = {}
+        self.audio: dict[str, bytes] = {}
         self.still_bytes: bytes | None = None  # None -> synthesize tiny_png()
         self.video_bytes: bytes = b"fake-h3-clip"
+        self.audio_bytes: bytes = b"fake-audio-flac"
         self.drop_still_outputs = False
         self.drop_video_outputs = False
         self.prompt_error_status: int | None = None
@@ -161,6 +163,8 @@ class FakeComfyServer:
                         self._send_bytes(200, outer.images[filename], "image/png")
                     elif filename in outer.videos:
                         self._send_bytes(200, outer.videos[filename], "video/mp4")
+                    elif filename in outer.audio:
+                        self._send_bytes(200, outer.audio[filename], "audio/flac")
                     elif filename == "out.mp4":
                         self._send_bytes(200, outer.view_bytes, "video/mp4")
                     else:
@@ -189,7 +193,12 @@ class FakeComfyServer:
                     save_node = None
                     if isinstance(graph, dict):
                         for node_id, node in graph.items():
-                            if isinstance(node, dict) and node.get("class_type") in ("SaveImage", "SaveVideo"):
+                            if isinstance(node, dict) and node.get("class_type") in (
+                                "SaveImage",
+                                "SaveVideo",
+                                "SaveAudio",
+                                "SaveAudioAdvanced",
+                            ):
                                 save_node = (node_id, node)
                                 break
                     if save_node is not None:
@@ -197,7 +206,24 @@ class FakeComfyServer:
                         node_id, node = save_node
                         inputs = node.get("inputs") if isinstance(node.get("inputs"), dict) else {}
                         prefix = inputs.get("filename_prefix") or f"output_{outer.prompt_counter}"
-                        if node.get("class_type") == "SaveVideo":
+                        if node.get("class_type") in ("SaveAudio", "SaveAudioAdvanced"):
+                            prompt_id = f"pid-audio-{outer.prompt_counter}"
+                            basename = prefix.rsplit("/", 1)[-1]
+                            subfolder = prefix.rsplit("/", 1)[0] if "/" in prefix else ""
+                            filename = f"{basename}_00001_.flac"
+                            outer.audio[filename] = outer.audio_bytes
+                            outputs = {
+                                str(node_id): {
+                                    "audio": [
+                                        {
+                                            "filename": filename,
+                                            "subfolder": subfolder,
+                                            "type": "output",
+                                        }
+                                    ]
+                                }
+                            }
+                        elif node.get("class_type") == "SaveVideo":
                             prompt_id = f"pid-shot-{outer.prompt_counter}"
                             basename = prefix.rsplit("/", 1)[-1]
                             subfolder = prefix.rsplit("/", 1)[0] if "/" in prefix else ""
