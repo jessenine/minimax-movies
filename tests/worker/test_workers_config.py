@@ -68,7 +68,7 @@ def test_render_defaults_and_vision_backends_exposed():
     assert rd["fps"] == 24
     assert rd["max_shot_seconds"] == 8
     assert rd["poll_interval_seconds"] == 2
-    assert rd["job_timeout_seconds"] == 1800
+    assert rd["job_timeout_seconds"] == 5400
     assert rd["retry_on_worker_error"] == 1
     names = [b["name"] for b in cfg.vision_qa["backends"]]
     assert names == ["local-deepseek-1214", "local-qwen4", "jix-omen-ollama"]

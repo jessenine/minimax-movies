@@ -74,7 +74,8 @@ render_defaults:
   fps: 24
   max_shot_seconds: 8
   poll_interval_seconds: 2
-  job_timeout_seconds: 1800
+  # 20-step H3 renders of an 8 s shot take ~40+ min on the RTX 3060; allow up to 90 min.
+  job_timeout_seconds: 5400
   retry_on_worker_error: 1
   # MiniMax H3 sampler settings (official Comfy template default is res_multistep + 20 steps).
   h3_sampler: res_multistep
