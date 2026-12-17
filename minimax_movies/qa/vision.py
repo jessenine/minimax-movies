@@ -193,6 +193,8 @@ def judge(
     """
     if backends is None:
         backends = base_vision.load_vision_backends()
+    else:
+        backends = base_vision.validate_vision_backends(list(backends))
     post = transport or base_vision._http_post
     paths = [Path(p) for p in images]
     attempted: list[str] = []
