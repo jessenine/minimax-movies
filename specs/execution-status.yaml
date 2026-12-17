@@ -1,10 +1,10 @@
 release: 0.1.0
 updated: 2026-12-16
-active_epic: e02
+active_epic: e03
 active_story: null
 epics:
   e01: done
-  e02: backlog
+  e02: done
   e03: backlog
   e04: backlog
   e05: backlog
@@ -24,7 +24,7 @@ stories:
     epic: e01
     title: Source material intake from files and links
   e02s01:
-    status: backlog
+    status: done
     epic: e02
     title: Deterministic shot plan and storyboard script
   e03s01:
@@ -63,7 +63,7 @@ development_status:
   e01s01: done
   e01s02: done
   e01s03: done
-  e02s01: backlog
+  e02s01: done
   e03s01: backlog
   e03s02: backlog
   e04s01: backlog

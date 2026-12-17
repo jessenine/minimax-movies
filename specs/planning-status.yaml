@@ -34,4 +34,4 @@ checklist:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
-next_action: kickoff-branch feat/e02s01-plan-compiler then develop-tdd on e02s01 (brief-to-shot plan compiler); epic e01 (interview, playbook, source intake) is done
+next_action: kickoff-branch feat/e03s01-worker-client then develop-tdd on e03s01 (ComfyUI worker client and config); epics e01 and e02 are done

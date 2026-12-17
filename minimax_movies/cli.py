@@ -6,10 +6,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from minimax_movies.brief import BriefError, check_brief, load_brief, write_brief
+from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
 from minimax_movies.errors import QaUnavailable, SourceError
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
+from minimax_movies.plan.compiler import PlanError, compile_plan, plan_yaml, render_plan_md
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_anchors.add_argument("movie_dir", help="movie folder containing brief.yaml")
     p_anchors.add_argument("character", help="character name")
     p_anchors.add_argument("--accept", action="store_true", help="write the proposed anchors to the brief")
+
+    plan_parser = sub.add_parser("plan", help="compile a confirmed brief into plan.yaml + plan.md")
+    plan_parser.add_argument("target", help="movie folder with brief.yaml, or a brief.yaml file with --out-dir")
+    plan_parser.add_argument("--out-dir", help="output folder for a standalone brief (plan.yaml, plan.md)")
+    plan_parser.add_argument("--force", action="store_true", help="recompile even when the brief changed since plan.yaml")
 
     return parser
 
@@ -174,6 +180,61 @@ def _sources(args: argparse.Namespace) -> int:
     return 2
 
 
+def _plan(args: argparse.Namespace) -> int:
+    import yaml
+
+    target = Path(args.target)
+    if target.is_dir():
+        brief_path = target / "brief.yaml"
+        out_dir = target
+    elif target.is_file():
+        brief_path = target
+        if not args.out_dir:
+            print(
+                "error: planning a standalone brief requires --out-dir",
+                file=sys.stderr,
+            )
+            return 1
+        out_dir = Path(args.out_dir)
+    else:
+        print(f"error: target not found: {target}", file=sys.stderr)
+        return 1
+
+    bank = load_question_bank()
+    brief = load_brief(brief_path)
+    gaps = check_brief(brief, bank)
+    if gaps:
+        print(f"plan refused: brief check failed for {brief_path}")
+        for gap in gaps:
+            print(f"  - {gap}")
+        return 1
+
+    digest = brief_digest(brief)
+    plan_path = out_dir / "plan.yaml"
+    if plan_path.is_file() and not args.force:
+        try:
+            existing = yaml.safe_load(plan_path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            existing = {}
+        if existing.get("brief_digest") != digest:
+            print(
+                "error: brief changed since plan.yaml was compiled; re-run with --force",
+                file=sys.stderr,
+            )
+            return 1
+
+    plan = compile_plan(brief, bank)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    plan_path.write_text(plan_yaml(plan), encoding="utf-8")
+    md_path = out_dir / "plan.md"
+    md_path.write_text(render_plan_md(plan), encoding="utf-8")
+    print(
+        f"plan: wrote {plan_path} and {md_path} "
+        f"({len(plan['shots'])} shots, {plan['total_duration_seconds']} s, engine {plan['engine']})"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -195,7 +256,9 @@ def main(argv: list[str] | None = None) -> int:
             return _brief(args)
         if args.command == "sources":
             return _sources(args)
-    except (BriefError, QuestionBankError, SourceError, QaUnavailable, FileNotFoundError) as exc:
+        if args.command == "plan":
+            return _plan(args)
+    except (BriefError, QuestionBankError, SourceError, QaUnavailable, PlanError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

@@ -2,12 +2,12 @@ story: e02s01
 story_id: e02s01
 epic: e02
 title: Deterministic shot plan and storyboard script
-status: failing
+status: passing
 spec: e02s01-plan-compiler.md
 tasks:
   - id: t01
     title: Shot model and brief-to-shot compiler
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/plan/compiler.py turns the beats into shot actions in order, distributes
@@ -18,7 +18,7 @@ tasks:
 
   - id: t02
     title: Determinism and brief digest
-    status: failing
+    status: passing
     risk: P1
     detail: >
       The compiler records brief_digest (sha256 of canonical brief YAML) and emits plan.yaml with
@@ -27,7 +27,7 @@ tasks:
 
   - id: t03
     title: Plan CLI and plan.md storyboard script
-    status: failing
+    status: passing
     risk: P1
     detail: >
       python -m minimax_movies plan <movie-dir> (and --brief/--out-dir for standalone briefs)
@@ -37,7 +37,7 @@ tasks:
 
   - id: t04
     title: Example brief compiles within runtime
-    status: failing
+    status: passing
     risk: P2
     detail: >
       examples/briefs/tiny-robot.yaml compiles to a plan with at most deliverable.max_shots shots,

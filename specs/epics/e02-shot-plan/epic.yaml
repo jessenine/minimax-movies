@@ -1,6 +1,6 @@
 epic: e02
 title: Brief-to-shot plan compiler
-status: planned
+status: done
 release: "0.1.0"
 wsjf: 8.0
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e02s01
     title: Deterministic shot plan and storyboard script
-    status: backlog
+    status: done
     spec: e02s01-plan-compiler.md
     tasks: e02s01-tasks.yaml
     verify: "python -m pytest tests/plan/test_compiler.py tests/plan/test_determinism.py tests/plan/test_plan_cli.py"

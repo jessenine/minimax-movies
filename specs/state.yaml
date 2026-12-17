@@ -39,21 +39,24 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: e02s01
-  action: build the deterministic brief-to-shot plan compiler and plan.md storyboard script
-  command: "python -m pytest tests/plan/test_compiler.py tests/plan/test_determinism.py tests/plan/test_plan_cli.py tests/plan/test_example_brief.py"
-  pass_criterion: all four task verify commands exit 0; example brief compiles within runtime and twice byte-identical
+  id: e03s01
+  action: build the ComfyUI worker config loader, HTTP client with injected transport, typed errors and doctor command
+  command: "python -m pytest tests/worker/test_workers_config.py tests/worker/test_client.py tests/worker/test_errors.py"
+  pass_criterion: three task verify commands exit 0; doctor --live prints cruisah version/GPU/VRAM and exits 0
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
     - planning spine - vision, scope, question bank (with source file/link slots), tech stack, 8 ADRs, 7 epics / 12 stories with tasks and verify commands
     - interview playbook + movie loop docs + filled example brief + post-1.0 roadmap (web UI)
-    - e01s01 (interview engine and brief contract) DONE - 57 tests green (question bank loader/ask_when/defaults, brief schema + dotted access + gap report + digest, CLI interview next/answer/summary + brief check); branch feat/e01s01-interview-engine merged to main in commit 'feat(interview): green ...'
+    - e01s01 (interview engine and brief contract) DONE
+    - e01s02 (playbook guard tests) DONE - 13 passed
+    - e01s03 (source intake: ingest/drop/anchors + unresolved blocking) DONE - 29 passed
+    - e02s01 (brief-to-shot plan compiler: minimax_movies/plan/compiler.py, plan CLI, plan.md storyboard script) DONE - 27 new tests (126 total), deterministic byte-identical plan.yaml; branch feat/e02s01-plan-compiler merged to main
   next: >-
-    build e02s01 (brief-to-shot plan compiler: minimax_movies/plan/compiler.py + plan CLI +
-    plan.md storyboard script) with develop-tdd on branch feat/e02s01-plan-compiler
+    build e03s01 (ComfyUI worker client and config: minimax_movies/comfy/{workers,client,errors}.py,
+    doctor CLI) with develop-tdd on branch feat/e03s01-worker-client
   blockers: none
-  drns: e01s02 done (guard tests, 13 passed); e01s03 done (source intake, 29 passed)
+  drns: e02s01 done (plan compiler, 27 passed, 126 total)
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as
