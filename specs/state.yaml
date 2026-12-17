@@ -37,14 +37,22 @@ workspace_facts:
   - Local Qwen4 vision lane at http://192.168.1.251:8888/v1 (Qwen4-35B-A3B, vision true, max 4 images/request).
   - ssh to cruisah works as shade with ~/.ssh/id_ed25519_v2 (jnine alias in ssh config fails); cruisah model dirs live at /home/shade/ComfyUI/models/{diffusion_models,text_encoders,vae}; ComfyUI picks up new model files without restart.
   - MiniMax Music 3 model files installed on cruisah 2026-12-17 from Comfy-Org/MiniMax-Music-3 (HF): diffusion_models/minimax_music3_dit_fp16.safetensors (4.91 GB), text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors (9.20 GB), vae/minimax_music3_dav.safetensors (216 MB).
+  - MiniMax H3 node constraints on cruisah: width/height step 32 px (720 fails in the sampler with a shape error -> plan compiler snaps 1280x720 down to 1280x704 and records requested_resolution; h3_graph rejects off-grid dims); length snaps up to the 17k+5 frame grid (a 7 s shot at 24 fps is 168 -> 175 frames) and the shoot runner trims the clip back to the planned frame count before the probe gate.
   - specs/execution-status.yaml is the sole source of truth for story status.
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: full-live-run
-  action: run the example movie end to end live on cruisah (doctor -> plan -> storyboard -> shoot -> music -> assemble)
-  command: "python -m minimax_movies doctor --live --write .cache/capabilities.json"
-  pass_criterion: final/<slug>.mp4 plays with planned duration and streams (ffprobe gate passes)
+  id: s03-qa-decision
+  action: >-
+    Full live e2e run of movies/tiny-robot-mars is done through music and real-media assemble,
+    except shot s03: H3 rendered clip + trim + clip probe passed, but the vision QA judge (DeepSeek
+    1214) returned fail under draft quality_mode (1 take): the clip does not show Pip carrying the
+    sprout back through a dust storm. Human decision needed: switch the example movie brief to
+    deliverable.quality_mode polished and re-render s03 with bounded retries (up to 3 takes, seeds
+    1236/2236/3236; ~12 min per take), or accept the clip as-is. A partial cut with s01+s02+s04
+    assembled with real clips + Music 3 bed passed the ffprobe gate (24.5 s, 1280x704, video+audio).
+  command: "python -m minimax_movies shoot movies/tiny-robot-mars --only s03 --force --qa"
+  pass_criterion: s03 shot.json status done and qa.status passed; then assemble writes the full 30 s cut and the ffprobe gate passes
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -67,7 +75,7 @@ handoff:
     chain fallthrough, live vision chain smoke) DONE. All 0.1.0 epics done; next is the full live
     end-to-end run of the example movie.
   blockers: none
-  drns: all epics e01-e07 done; run the example movie end to end live
+  drns: all epics e01-e07 done; full live e2e run of the example movie is through music + partial assemble; s03 QA failed under draft (decision needed on polished re-render)
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as

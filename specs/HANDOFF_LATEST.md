@@ -10,8 +10,8 @@ All **0.1.0 epics e01–e07 are done** and green offline + live:
 - live proofs passed: storyboard still on cruisah, one MiniMax H3 shot + ffprobe clip gate,
   vision judge parsed verdict from the DeepSeek 1214 lane, **MiniMax Music 3 live music smoke**
   (after installing the models on cruisah 2026-12-17), and the **live vision chain smoke**
-- **next step**: the full live end-to-end run of the example movie (doctor → plan → storyboard →
-  shoot → music → assemble) has not been done as one movie yet.
+- **next step**: full live end-to-end run of `movies/tiny-robot-mars` reached music + real-media
+  assemble; **s03 QA failed under draft** (1 take) — see the decision below.
 
 ## Where the work stands
 
@@ -64,11 +64,23 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
 
 ## Next steps (priority order)
 
-1. **Full live end-to-end run of the example movie** (`tiny-robot-mars`): `doctor --live --write
-   .cache/capabilities.json` → `plan` → `storyboard` → `shoot` → `music` → `assemble` → `status`
-   as one movie, until `final/<slug>.mp4` passes the ffprobe gate. Everything is live-proven
-   separately but not yet as a single end-to-end run.
-2. Optional: keep `HANDOFF_LATEST.md`/`state.yaml` current after that run.
+1. **Decision needed — s03 QA fail under draft.** Full e2e run state in `movies/tiny-robot-mars`:
+   - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
+   - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
+   - storyboard: 4 stills rendered + contact sheet
+   - shoot --qa: s01, s02, s04 done + QA passed (DeepSeek 1214, take 1); **s03** clip rendered
+     (trimmed to 7.0 s, probe passed) but vision judge returned `fail` (clip shows Pip rolling with
+     the trowel, no dust storm / carrying the sprout back). Draft quality_mode = 1 take, so
+     `status: qa_failed` and full assemble refuses ("unfinished shots: s03").
+   - music: 30 s bed rendered (`audio/music.wav`), dialogue provenance ready for s04
+   - assemble --allow-partial: s01+s02+s04 + title card = 24.5 s, ffprobe gate passed
+     (1280x704, h264 + aac)
+   Human decision: switch the example movie brief to `deliverable.quality_mode: polished` and
+   re-render s03 with bounded retries (up to 3 takes, seeds 1236/2236/3236, ~12 min/take), or
+   accept the clip as-is. Recommended: polished re-render for s03 only.
+2. Known gap: the `status` CLI verb in AGENTS.md step 11 is not implemented in 0.1.0 (no story
+   claims it; `python -m minimax_movies` lists interview/brief/sources/plan/doctor/storyboard/
+   shoot/music/assemble).
 
 ## Music 3 models installed on cruisah (2026-12-17)
 
@@ -101,6 +113,12 @@ SSH to cruisah works as user `shade` with `-i ~/.ssh/id_ed25519_v2` (the `cruisa
 - **Vision chain** (`minimax_movies/vision.py`): `validate_vision_backends` rejects missing
   name/url/model/kind, non-http url, duplicate names, image cap outside 1..4 and non-positive
   timeout; `load_vision_backends` and an explicit `judge(backends=...)` both validate.
+- **H3 grid constraints**: MiniMax H3 width/height step is 32 px — the plan compiler snaps the
+  brief resolution down to the grid and records `format.requested_resolution` (1280x720 ->
+  1280x704); `build_h3_graph` rejects off-grid dimensions with a `ShootError`. H3 `length` snaps
+  up to the 17k+5 frame grid (7 s @ 24 fps = 168 -> 175 frames); the shoot runner trims the clip
+  back to the planned frame count (`minimax_movies/shoot/trim.py`) when the probe reports the
+  grid duration.
 - **H3 graph** (`minimax_movies/shoot/h3_graph.py`): `UNETLoader` picks `fl2va` for
   image-to-video / `ref2va` for reference-to-video; `VAELoader` video + audio VAEs; model passes
   through `MiniMaxH3ContextWindows` (124 frames, overlap 39, pyramid, freenoise) only when
