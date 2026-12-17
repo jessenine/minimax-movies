@@ -1,14 +1,37 @@
-"""Shared fake ComfyUI HTTP server for worker tests (no network beyond localhost)."""
+"""Shared fake ComfyUI HTTP server for all tests (no network beyond localhost)."""
 
 from __future__ import annotations
 
 import json
 import re
+import struct
 import threading
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+
+
+def tiny_png(width: int = 32, height: int = 18, color: tuple[int, int, int] = (90, 150, 210)) -> bytes:
+    """A valid solid-colour 8-bit RGB PNG built with stdlib only."""
+    raw = b"".join(b"\x00" + bytes(color) * width for _ in range(height))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + tag
+            + data
+            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
 
 
 class FakeComfyServer:
@@ -16,11 +39,18 @@ class FakeComfyServer:
         self.calls: list[dict] = []
         self.last_prompt: dict | None = None
         self.last_upload: dict | None = None
+        self.prompt_graphs: list[dict] = []
         self.prompt_response = {"prompt_id": "pid-123", "number": 1, "node_errors": {}}
         self.history_entry = {
             "status": {"status_str": "success", "completed": True},
             "outputs": {"9": {"gifs": [{"filename": "out.mp4"}]}},
         }
+        self.history_by_id: dict[str, dict] = {}
+        self.images: dict[str, bytes] = {}
+        self.still_bytes: bytes | None = None  # None -> synthesize tiny_png()
+        self.drop_still_outputs = False
+        self.prompt_error_status: int | None = None
+        self.prompt_counter = 0
         self.view_bytes = b"fake-mp4-bytes"
         self.system_stats = {
             "system": {
@@ -114,13 +144,17 @@ class FakeComfyServer:
                     self._send_json(200, {"queue_running": [], "queue_pending": []})
                 elif path.startswith("/history/"):
                     prompt_id = path.split("/history/", 1)[1]
-                    if prompt_id == "pid-123":
+                    if prompt_id in outer.history_by_id:
+                        self._send_json(200, {prompt_id: outer.history_by_id[prompt_id]})
+                    elif prompt_id == "pid-123":
                         self._send_json(200, {prompt_id: outer.history_entry})
                     else:
                         self._send_json(200, {})
                 elif path == "/view":
                     filename = (query.get("filename") or [""])[0]
-                    if filename == "out.mp4":
+                    if filename in outer.images:
+                        self._send_bytes(200, outer.images[filename], "image/png")
+                    elif filename == "out.mp4":
                         self._send_bytes(200, outer.view_bytes, "video/mp4")
                     else:
                         self._send_json(404, {"error": f"missing file {filename}"})
@@ -133,10 +167,55 @@ class FakeComfyServer:
                 body = self.rfile.read(length) if length else b""
                 self._record("POST", self.path, body)
                 if parsed.path == "/prompt":
-                    outer.last_prompt = json.loads(body.decode("utf-8"))
-                    self._send_json(200, outer.prompt_response)
+                    if outer.prompt_error_status is not None:
+                        self._send_json(outer.prompt_error_status, {"error": "boom"})
+                        return
+                    payload = json.loads(body.decode("utf-8"))
+                    outer.last_prompt = payload
+                    graph = payload.get("prompt") or {}
+                    outer.prompt_graphs.append(graph)
+                    save_node = None
+                    if isinstance(graph, dict):
+                        for node_id, node in graph.items():
+                            if isinstance(node, dict) and node.get("class_type") == "SaveImage":
+                                save_node = (node_id, node)
+                                break
+                    if save_node is not None:
+                        outer.prompt_counter += 1
+                        prompt_id = f"pid-still-{outer.prompt_counter}"
+                        node_id, node = save_node
+                        inputs = node.get("inputs") if isinstance(node.get("inputs"), dict) else {}
+                        prefix = inputs.get("filename_prefix") or f"storyboard_{prompt_id}"
+                        filename = f"{prefix}_00001_.png"
+                        image_bytes = (
+                            outer.still_bytes if outer.still_bytes is not None else tiny_png(32, 18)
+                        )
+                        outer.images[filename] = image_bytes
+                        if outer.drop_still_outputs:
+                            outputs = {}
+                        else:
+                            outputs = {
+                                str(node_id): {
+                                    "images": [
+                                        {"filename": filename, "subfolder": "", "type": "output"}
+                                    ]
+                                }
+                            }
+                        outer.history_by_id[prompt_id] = {
+                            "status": {"status_str": "success", "completed": True},
+                            "outputs": outputs,
+                        }
+                        self._send_json(
+                            200,
+                            {"prompt_id": prompt_id, "number": outer.prompt_counter, "node_errors": {}},
+                        )
+                    else:
+                        self._send_json(200, outer.prompt_response)
                 elif parsed.path == "/upload/image":
-                    outer.last_upload = {"body": body, "content_type": self.headers.get("Content-Type", "")}
+                    outer.last_upload = {
+                        "body": body,
+                        "content_type": self.headers.get("Content-Type", ""),
+                    }
                     match = re.search(rb'filename="([^"]+)"', body)
                     filename = match.group(1).decode("utf-8") if match else "unknown"
                     self._send_json(200, {"name": filename, "subfolder": "", "type": "input"})
