@@ -40,6 +40,9 @@ def test_title_card_args_use_title_palette_style_and_duration(tmp_path):
     lavfi_source = args[args.index("-i") + 1]
     assert "1280x720" in lavfi_source and "d=1.5" in lavfi_source and "r=24" in lavfi_source
     assert "-t" in args and args[args.index("-t") + 1] == "1.5"
+    assert "anullsrc" in args and "r=48000" in args[args.index("-i", args.index("-i") + 1) + 1]
+    assert "-c:a" in args and args[args.index("-c:a") + 1] == "aac"
+    assert "-shortest" in args
 
 
 def test_title_card_args_escape_quotes_and_colons(tmp_path):

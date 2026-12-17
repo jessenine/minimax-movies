@@ -32,6 +32,10 @@ def test_missing_music_fails_naming_file_unless_no_music(tmp_path):
     assert manifest["no_music"] is True
     assert manifest["audio_required"] is False
     assert manifest["audio_sources"] == []
+    assert manifest["native_audio"] == {
+        "included": True,
+        "source": "final/work/video_only.mp4",
+    }
     assert (movie / "final" / "tiny-robot-mars.mp4").is_file()
 
 
@@ -53,8 +57,14 @@ def test_music_mux_args_trim_and_fade_and_manifest_audio_sources(tmp_path):
     mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
     assert str(movie / "audio" / "music.wav") in mux
     filter_complex = mux[mux.index("-filter_complex") + 1]
+    assert "[0:a]" in filter_complex
     assert "atrim=0:30.000" in filter_complex
     assert "afade=t=out" in filter_complex
+    assert "amix=inputs=2" in filter_complex
+    assert manifest["native_audio"] == {
+        "included": True,
+        "source": "final/work/video_only.mp4",
+    }
     assert "-map" in mux and "0:v:0" in mux
     assert "-c:a" in mux and "aac" in mux
     assert "-t" in mux and mux[mux.index("-t") + 1] == "30.000"
@@ -83,10 +93,29 @@ def test_dialogue_tracks_mixed_at_shot_offsets_with_music(tmp_path):
     assert dialogue_source["offset_seconds"] == pytest.approx(24.5)
     mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
     filter_complex = mux[mux.index("-filter_complex") + 1]
-    assert "adelay=24500:all=1" in filter_complex
+    assert "[0:a]" in filter_complex
+    assert "adelay=24500" not in filter_complex
     assert "amix=inputs=2" in filter_complex
+    assert str(movie / "shots" / dialogue_shot / "dialogue.wav") not in mux
+    assert manifest["native_audio"] == {
+        "included": True,
+        "source": "final/work/video_only.mp4",
+    }
     assert manifest["audio_required"] is True
     assert manifest["expected_duration_seconds"] == pytest.approx(31.5)
+
+
+def test_native_audio_only_mux_copies_audio_without_mix(tmp_path):
+    movie, _plan, _brief = make_movie(
+        tmp_path, dialogue=True, music_enabled=False, dialogue_tracks=True
+    )
+    ff = FakeFfmpeg()
+    manifest = assemble_movie(movie, run_ffmpeg=ff, probe_fn=passthrough_probe)
+    mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
+    filter_complex = mux[mux.index("-filter_complex") + 1]
+    assert "[0:a]" in filter_complex
+    assert "amix=" not in filter_complex
+    assert manifest["native_audio"]["included"] is True
 
 
 def test_missing_dialogue_track_fails_naming_file(tmp_path):
