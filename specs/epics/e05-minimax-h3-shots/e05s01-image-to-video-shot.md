@@ -37,8 +37,13 @@ cruisah, so that the plan becomes footage and every clip can be trusted to match
 Graph node names are read from the live `object_info` snapshot written by `doctor` (e03s02); the
 MiniMax H3 node family on cruisah was verified on 2026-12-16. Width and height must be multiples
 of 32 (H3 node `step: 32`); the graph builder rejects off-grid dimensions with an actionable
-`ShootError`. Graph building is pure and covered by a golden-graph test; submission, polling and
-download use the fake ComfyUI server.
+`ShootError`. MiniMax H3 also takes `length` on a 17k+5 frame grid (5, 22, ..., 124, 141, 158,
+175, 192, ...): `build_h3_graph` snaps `duration_seconds x fps` up to the next grid length (a 7 s
+shot at 24 fps is 168 frames -> 175), and after download the shoot runner trims the clip back to
+the planned frame count (`minimax_movies/shoot/trim.py`, ffmpeg) when the clip probe reports the
+H3 grid duration, so the clip probe gate and the final cut keep the planned duration exactly.
+Graph building is pure and covered by a golden-graph test; submission, polling and download use
+the fake ComfyUI server.
 
 ## Verification Script
 

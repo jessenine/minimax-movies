@@ -17,6 +17,7 @@ from minimax_movies.errors import ClipProbeError, QaUnavailable, ShootError, Wor
 from minimax_movies.qa import retry as qa_retry
 from minimax_movies.qa import vision as qa_vision
 from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
+from minimax_movies.shoot.trim import h3_grid_length, trim_clip_to_frames
 from minimax_movies.storyboard.stills import load_sources_manifest
 
 
@@ -109,6 +110,7 @@ def run_shots(
     force: bool = False,
     only: str | None = None,
     clip_probe_fn: Callable[[Path, dict], dict] | None = None,
+    trim_fn: Callable[[Path, int, int], object] | None = None,
     qa: bool = False,
     qa_strict: bool = False,
     qa_judge: Callable[[dict, Path], dict] | None = None,
@@ -151,7 +153,8 @@ def run_shots(
         from minimax_movies.shoot import clip_probe as clip_probe_mod
 
         clip_probe_fn = clip_probe_mod.probe_clip
-
+        if trim_fn is None:
+            trim_fn = trim_clip_to_frames
     worker_name = config.primary.name
     slug = str((brief.get("movie") or {}).get("slug") or movie.name)
     retry_limit = int(config.render_defaults.get("retry_on_worker_error", 1))
@@ -220,6 +223,25 @@ def run_shots(
                 ) from exc
 
         base_seed = int(shot.get("seed") or 0)
+        fps_value = int(shot.get("fps") or config.render_defaults.get("fps") or 24)
+        planned_frames = int(round(float(shot.get("duration_seconds") or 0) * fps_value))
+        grid_frames = (
+            h3_grid_length(planned_frames) if planned_frames >= 5 else planned_frames
+        )
+        needs_trim = planned_frames >= 5 and grid_frames != planned_frames
+
+        def trim_if_needed(path: Path) -> None:
+            if needs_trim and trim_fn is not None:
+                trim_fn(path, planned_frames, fps_value)
+
+        def probe_with_trim(path: Path, shot_for_probe: dict) -> dict:
+            try:
+                return clip_probe_fn(path, shot_for_probe) or {}
+            except ClipProbeError as exc:
+                if not needs_trim or trim_fn is None or "duration" not in str(exc).lower():
+                    raise
+                trim_if_needed(path)
+                return clip_probe_fn(path, shot_for_probe) or {}
 
         def build_graph_for(take_seed: int) -> dict:
             shot_for_take = dict(shot)
@@ -278,14 +300,14 @@ def run_shots(
         if not qa:
             prompt_id, data, attempts = render_take(base_seed)
             _atomic_write_bytes(clip_path, data)
-            digest = _sha256(data)
             try:
-                clip_info = clip_probe_fn(clip_path, shot) or {}
+                clip_info = probe_with_trim(clip_path, shot)
             except ClipProbeError as exc:
                 _write_failed_meta(
                     meta_path, shot_id, config, shot, attempts, str(exc), prompt_id
                 )
                 raise
+            digest = _sha256(clip_path.read_bytes())
             meta = {
                 "schema_version": 1,
                 "shot": shot_id,
@@ -326,16 +348,16 @@ def run_shots(
         def run_take(take_number: int, take_seed: int) -> dict[str, Any]:
             prompt_id, data, work_attempts = render_take(take_seed)
             _atomic_write_bytes(clip_path, data)
-            digest = _sha256(data)
             shot_for_take = dict(shot)
             shot_for_take["seed"] = take_seed
             try:
-                clip_info = clip_probe_fn(clip_path, shot_for_take) or {}
+                clip_info = probe_with_trim(clip_path, shot_for_take)
             except ClipProbeError as exc:
                 _write_failed_meta(
                     meta_path, shot_id, config, shot, work_attempts, str(exc), prompt_id
                 )
                 raise
+            digest = _sha256(clip_path.read_bytes())
             nonlocal last_clip_info
             last_clip_info = clip_info
             frames_info = qa_vision.prepare_qa_frames(

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from minimax_movies.errors import CapabilityError, ShootError
+from minimax_movies.shoot.trim import h3_grid_length
 
 CONTEXT_WINDOW_FRAMES = 124
 CONTEXT_WINDOW_OVERLAP = 39
@@ -84,6 +85,8 @@ def build_h3_graph(
             f"shot {shot_id}: length {length} frames is below MiniMax H3 minimum 5 frames",
             shot_id,
         )
+    # MiniMax H3 snaps length up to its 17k+5 frame grid; snap here so the graph is explicit.
+    length = h3_grid_length(length)
 
     engine = str(shot.get("engine") or ENGINE_I2V)
     nodes_present = capability.get("nodes_present") if isinstance(capability, dict) else None

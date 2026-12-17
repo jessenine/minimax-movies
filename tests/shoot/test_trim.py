@@ -127,20 +127,30 @@ def test_trim_clip_rejects_missing_file(tmp_path):
         trim_clip_to_frames(tmp_path / "nope.mp4", 168, 24)
 
 
-def test_runner_trims_only_shots_off_the_h3_grid(fake_comfy, movie_dir, monkeypatch):
+def test_runner_trims_only_shots_off_the_h3_grid(fake_comfy, movie_dir):
     from minimax_movies.comfy.client import ComfyClient
     from minimax_movies.comfy.workers import load_workers_config
+    from minimax_movies.errors import ClipProbeError
     from minimax_movies.shoot.runner import run_shots
     import yaml
 
     calls = []
+    trimmed: set[str] = set()
 
     def trim_fn(path, frames, fps):
         calls.append((path.parent.name, frames, fps))
-        # keep the stub clip valid for the stub probe
-        return None
+        trimmed.add(path.parent.name)
 
     def stub_probe(path, shot):
+        shot_id = shot["id"]
+        if shot["duration_seconds"] == 7 and shot_id not in trimmed:
+            # H3 renders 7 s (168 frames) as 175 frames on its 17k+5 grid
+            raise ClipProbeError(
+                f"shot {shot_id}: duration expected 7.00s, got 7.29s",
+                shot=shot_id,
+                expected=7.0,
+                actual=175 / 24,
+            )
         return {
             "width": shot["width"],
             "height": shot["height"],
@@ -162,3 +172,11 @@ def test_runner_trims_only_shots_off_the_h3_grid(fake_comfy, movie_dir, monkeypa
     assert all(c[2] == 24 for c in calls)
     assert all(entry["status"] == "done" for entry in result["shots"])
     assert plan["shots"][2]["duration_seconds"] == 7
+    for shot_id in ("s03", "s04"):
+        meta = json.loads(
+            (movie_dir / "shots" / shot_id / "shot.json").read_text(encoding="utf-8")
+        )
+        assert meta["clip"]["duration"] == 7
+        assert meta["digest"] == __import__("hashlib").sha256(
+            (movie_dir / "shots" / shot_id / "clip.mp4").read_bytes()
+        ).hexdigest()
