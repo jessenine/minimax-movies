@@ -39,7 +39,13 @@ def make_movie(
     if not dialogue:
         brief["words"]["dialogue"] = []
     if narration is not None:
-        brief["words"]["narration"] = {"text": narration}
+        brief["words"]["narration"] = {
+            "enabled": True,
+            "voice": "warm storyteller",
+            "language": "en",
+            "lines": [narration],
+            "voice_sample": None,
+        }
     write_brief(movie / "brief.yaml", brief)
     plan = compile_plan(brief, load_question_bank())
     (movie / "plan.yaml").write_text(plan_yaml(plan), encoding="utf-8")

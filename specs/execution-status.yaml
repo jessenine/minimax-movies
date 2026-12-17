@@ -8,7 +8,7 @@ epics:
   e03: done
   e04: done
   e05: done
-  e06: backlog
+  e06: in_progress
   e07: backlog
 stories:
   e01s01:
@@ -48,7 +48,7 @@ stories:
     epic: e05
     title: Shot QA and bounded retry
   e06s01:
-    status: backlog
+    status: done
     epic: e06
     title: Concatenate shots and mux audio into the final cut
   e06s02:
@@ -69,6 +69,6 @@ development_status:
   e04s01: done
   e05s01: done
   e05s02: done
-  e06s01: backlog
+  e06s01: done
   e06s02: backlog
   e07s01: backlog

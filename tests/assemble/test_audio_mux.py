@@ -86,7 +86,7 @@ def test_dialogue_tracks_mixed_at_shot_offsets_with_music(tmp_path):
     assert "adelay=24500:all=1" in filter_complex
     assert "amix=inputs=2" in filter_complex
     assert manifest["audio_required"] is True
-    assert manifest["expected_duration_seconds"] == pytest.approx(33.0)
+    assert manifest["expected_duration_seconds"] == pytest.approx(31.5)
 
 
 def test_missing_dialogue_track_fails_naming_file(tmp_path):

@@ -89,3 +89,22 @@ class ClipProbeError(Exception):
         self.expected = expected
         self.actual = actual
         super().__init__(message)
+
+
+class AssembleError(Exception):
+    """Final-cut assembly failed: unfinished shots, missing audio or ffprobe gate mismatch."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        shot: str | None = None,
+        expected=None,
+        actual=None,
+        file: str | None = None,
+    ) -> None:
+        self.shot = shot
+        self.expected = expected
+        self.actual = actual
+        self.file = file
+        super().__init__(message)

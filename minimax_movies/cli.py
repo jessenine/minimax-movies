@@ -9,6 +9,7 @@ from pathlib import Path
 
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
 from minimax_movies.errors import (
+    AssembleError,
     CapabilityError,
     ClipProbeError,
     QaError,
@@ -86,6 +87,11 @@ def build_parser() -> argparse.ArgumentParser:
     shoot.add_argument("--qa", action="store_true", help="run vision QA contact sheet + judge and bounded retry after each download")
     shoot.add_argument("--qa-strict", action="store_true", help="exit non-zero when QA is unavailable for any shot")
     shoot.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
+
+    assemble = sub.add_parser("assemble", help="concatenate shots, mux audio and probe the final cut")
+    assemble.add_argument("movie_dir", help="movie folder with plan.yaml and finished shots/")
+    assemble.add_argument("--allow-partial", action="store_true", help="build a work-in-progress cut from finished shots")
+    assemble.add_argument("--no-music", action="store_true", help="assemble without music even when the brief enables it")
 
     return parser
 
@@ -404,6 +410,21 @@ def _shoot(args: argparse.Namespace) -> int:
     return 0
 
 
+def _assemble(args: argparse.Namespace) -> int:
+    from minimax_movies.assemble.cut import assemble_movie
+
+    manifest = assemble_movie(
+        args.movie_dir, allow_partial=args.allow_partial, no_music=args.no_music
+    )
+    output = Path(args.movie_dir) / manifest["output"]["file"]
+    duration = float(manifest["probe"].get("duration") or 0.0)
+    print(
+        f"assemble: wrote {output} ({duration:.2f}s, {len(manifest['shots'])} shots, "
+        f"{len(manifest['cards'])} cards, sha256 {manifest['output']['sha256'][:12]})"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -433,6 +454,8 @@ def main(argv: list[str] | None = None) -> int:
             return _storyboard(args)
         if args.command == "shoot":
             return _shoot(args)
+        if args.command == "assemble":
+            return _assemble(args)
     except (
         BriefError,
         QuestionBankError,
@@ -445,6 +468,7 @@ def main(argv: list[str] | None = None) -> int:
         ShootError,
         ClipProbeError,
         QaError,
+        AssembleError,
         FileNotFoundError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)

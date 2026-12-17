@@ -147,6 +147,25 @@ def test_assemble_fails_when_probe_gate_fails_and_no_manifest_written(tmp_path):
     assert not (movie / "final" / "tiny-robot-mars.mp4").exists()
 
 
+def test_cli_assemble_reports_output(tmp_path, capsys, monkeypatch):
+    from minimax_movies.cli import main
+
+    def fake_assemble(movie_dir, allow_partial=False, no_music=False):
+        return {
+            "shots": [{"shot": "s01"}],
+            "cards": [],
+            "probe": {"duration": 8.0},
+            "output": {"file": "final/tiny-robot-mars.mp4", "sha256": "abc123def4567890"},
+        }
+
+    monkeypatch.setattr("minimax_movies.assemble.cut.assemble_movie", fake_assemble)
+    code = main(["assemble", str(tmp_path), "--allow-partial", "--no-music"])
+    out, err = capsys.readouterr()
+    assert code == 0, out + err
+    assert "wrote" in out.lower()
+    assert "tiny-robot-mars.mp4" in out
+
+
 def test_real_ffmpeg_assembly_with_music_and_gate(tmp_path):
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")

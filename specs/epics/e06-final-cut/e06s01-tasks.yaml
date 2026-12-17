@@ -2,12 +2,12 @@ story: e06s01
 story_id: e06s01
 epic: e06
 title: Concatenate shots and mux audio into the final cut
-status: failing
+status: passing
 spec: e06s01-final-cut-assembly.md
 tasks:
   - id: t01
     title: Normalize and concatenate shots in plan order
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/assemble/cut.py normalizes each clip to the plan width/height/fps with
@@ -17,7 +17,7 @@ tasks:
 
   - id: t02
     title: Title and credits cards plus manifest
-    status: failing
+    status: passing
     risk: P2
     detail: >
       assemble/title_card.py makes a title card from movie.title and look.palette when
@@ -28,7 +28,7 @@ tasks:
 
   - id: t03
     title: Audio mux and required-audio failure
-    status: failing
+    status: passing
     risk: P1
     detail: >
       Audio from audio/music.wav (and dialogue tracks) is muxed into the cut, trimmed/faded to the
@@ -38,7 +38,7 @@ tasks:
 
   - id: t04
     title: ffprobe final-cut gate
-    status: failing
+    status: passing
     risk: P1
     detail: >
       The assembled file is probed with ffprobe: container mp4, video stream present, audio stream
