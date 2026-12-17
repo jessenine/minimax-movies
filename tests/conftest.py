@@ -58,6 +58,8 @@ class FakeComfyServer:
         self.prompt_failure_statuses: list[int] = []
         self.prompt_attempts = 0
         self.prompt_counter = 0
+        self.queue_running_count = 0
+        self.queue_pending_count = 0
         self.view_bytes = b"fake-mp4-bytes"
         self.system_stats = {
             "system": {
@@ -148,7 +150,9 @@ class FakeComfyServer:
                     else:
                         self._send_json(404, {"error": f"unknown node {name}"})
                 elif path == "/queue":
-                    self._send_json(200, {"queue_running": [], "queue_pending": []})
+                    running = [{"prompt_id": f"run-{i}"} for i in range(outer.queue_running_count)]
+                    pending = [{"prompt_id": f"pend-{i}"} for i in range(outer.queue_pending_count)]
+                    self._send_json(200, {"queue_running": running, "queue_pending": pending})
                 elif path.startswith("/history/"):
                     prompt_id = path.split("/history/", 1)[1]
                     if prompt_id in outer.history_by_id:
