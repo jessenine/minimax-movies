@@ -7,7 +7,7 @@ epics:
   e02: done
   e03: done
   e04: done
-  e05: backlog
+  e05: in_progress
   e06: backlog
   e07: backlog
 stories:
@@ -40,7 +40,7 @@ stories:
     epic: e04
     title: Storyboard stills from the plan
   e05s01:
-    status: backlog
+    status: done
     epic: e05
     title: MiniMax H3 image-to-video shot render
   e05s02:
@@ -67,7 +67,7 @@ development_status:
   e03s01: done
   e03s02: done
   e04s01: done
-  e05s01: backlog
+  e05s01: done
   e05s02: backlog
   e06s01: backlog
   e06s02: backlog

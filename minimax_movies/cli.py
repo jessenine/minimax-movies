@@ -8,7 +8,15 @@ import sys
 from pathlib import Path
 
 from minimax_movies.brief import BriefError, brief_digest, check_brief, load_brief, write_brief
-from minimax_movies.errors import CapabilityError, QaUnavailable, SourceError, StoryboardError, WorkerError
+from minimax_movies.errors import (
+    CapabilityError,
+    ClipProbeError,
+    QaUnavailable,
+    ShootError,
+    SourceError,
+    StoryboardError,
+    WorkerError,
+)
 from minimax_movies.interview import session
 from minimax_movies.interview.question_bank import QuestionBankError, load_question_bank
 from minimax_movies.plan.compiler import PlanError, compile_plan, plan_yaml, render_plan_md
@@ -69,6 +77,12 @@ def build_parser() -> argparse.ArgumentParser:
     storyboard.add_argument("movie_dir", help="movie folder containing brief.yaml and plan.yaml")
     storyboard.add_argument("--force", action="store_true", help="re-render stills even when digest matches manifest")
     storyboard.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
+
+    shoot = sub.add_parser("shoot", help="render MiniMax H3 shot clips from the plan")
+    shoot.add_argument("movie_dir", help="movie folder containing plan.yaml, storyboard/ and capabilities.json")
+    shoot.add_argument("--force", action="store_true", help="re-render shots even when shot.json digest matches")
+    shoot.add_argument("--only", default=None, help="render only this shot id (e.g. s02)")
+    shoot.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
 
     return parser
 
@@ -345,6 +359,24 @@ def _storyboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def _shoot(args: argparse.Namespace) -> int:
+    from minimax_movies.comfy.client import ComfyClient
+    from minimax_movies.comfy.workers import load_workers_config
+    from minimax_movies.shoot.runner import run_shots
+
+    cfg = load_workers_config()
+    client = ComfyClient.from_config(cfg)
+    if args.url:
+        client.base_url = args.url.rstrip("/")
+    result = run_shots(
+        args.movie_dir, client, cfg, force=args.force, only=args.only
+    )
+    print(
+        f"shoot: {len(result['shots'])} shot(s) ready in {Path(args.movie_dir) / 'shots'}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -372,6 +404,8 @@ def main(argv: list[str] | None = None) -> int:
             return _doctor(args)
         if args.command == "storyboard":
             return _storyboard(args)
+        if args.command == "shoot":
+            return _shoot(args)
     except (
         BriefError,
         QuestionBankError,
@@ -381,6 +415,8 @@ def main(argv: list[str] | None = None) -> int:
         WorkerError,
         CapabilityError,
         StoryboardError,
+        ShootError,
+        ClipProbeError,
         FileNotFoundError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)

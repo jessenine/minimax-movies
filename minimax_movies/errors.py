@@ -57,3 +57,21 @@ class StoryboardError(Exception):
     def __init__(self, message: str, shot: str | None = None) -> None:
         self.shot = shot
         super().__init__(message)
+
+
+class ShootError(Exception):
+    """A shot could not be built, rendered or downloaded; ``shot`` names the shot."""
+
+    def __init__(self, message: str, shot: str | None = None) -> None:
+        self.shot = shot
+        super().__init__(message)
+
+
+class ClipProbeError(Exception):
+    """ffprobe disagreed with the plan; carries shot, expected and actual values."""
+
+    def __init__(self, message: str, *, shot: str | None = None, expected=None, actual=None) -> None:
+        self.shot = shot
+        self.expected = expected
+        self.actual = actual
+        super().__init__(message)

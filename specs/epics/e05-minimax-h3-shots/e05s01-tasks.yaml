@@ -2,12 +2,12 @@ story: e05s01
 story_id: e05s01
 epic: e05
 title: MiniMax H3 image-to-video shot render
-status: failing
+status: passing
 spec: e05s01-image-to-video-shot.md
 tasks:
   - id: t01
     title: MiniMax H3 image-to-video workflow graph builder
-    status: failing
+    status: passing
     risk: P0
     detail: >
       minimax_movies/shoot/h3_graph.py builds the ComfyUI prompt graph from the shot, the
@@ -20,7 +20,7 @@ tasks:
 
   - id: t02
     title: Submit, poll, download and resume per shot
-    status: failing
+    status: passing
     risk: P0
     detail: >
       minimax_movies/shoot/runner.py submits one job per shot through the worker client,
@@ -30,7 +30,7 @@ tasks:
 
   - id: t03
     title: ffprobe clip gate
-    status: failing
+    status: passing
     risk: P1
     detail: >
       minimax_movies/shoot/clip_probe.py runs ffprobe -print_format json, asserts a video
@@ -40,7 +40,7 @@ tasks:
 
   - id: t04
     title: Live one-shot render on cruisah
-    status: failing
+    status: passing
     risk: P1
     detail: >
       A -m live test renders one MiniMax H3 shot from the example still on cruisah, downloads the

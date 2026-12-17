@@ -1,6 +1,6 @@
 epic: e05
 title: MiniMax H3 shot render and QA
-status: planned
+status: in_progress
 release: "0.1.0"
 wsjf: 6.0
 wsjf_breakdown:
@@ -15,7 +15,7 @@ goal: >
 stories:
   - id: e05s01
     title: MiniMax H3 image-to-video shot render
-    status: backlog
+    status: done
     spec: e05s01-image-to-video-shot.md
     tasks: e05s01-tasks.yaml
     verify: "python -m pytest tests/shoot/test_h3_graph.py tests/shoot/test_shoot_run.py tests/shoot/test_clip_probe.py"

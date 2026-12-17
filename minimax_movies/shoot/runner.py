@@ -1,0 +1,280 @@
+"""Shot runner: submit MiniMax H3 graphs sequentially, download clips and gate them."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Callable
+
+import yaml
+
+from minimax_movies.brief import load_brief
+from minimax_movies.comfy.capability import probe_capabilities
+from minimax_movies.comfy.client import ComfyClient
+from minimax_movies.comfy.workers import WorkersConfig
+from minimax_movies.errors import CapabilityError, ClipProbeError, ShootError, WorkerError
+from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
+from minimax_movies.storyboard.stills import load_sources_manifest
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _extract_video_output(record: dict, shot_id: str) -> tuple[str, str, str]:
+    outputs = record.get("outputs") if isinstance(record, dict) else None
+    if isinstance(outputs, dict):
+        for node_output in outputs.values():
+            if not isinstance(node_output, dict):
+                continue
+            images = node_output.get("images")
+            if isinstance(images, list) and images:
+                item = images[0]
+                if isinstance(item, dict) and item.get("filename"):
+                    return (
+                        str(item["filename"]),
+                        str(item.get("subfolder") or ""),
+                        str(item.get("type") or "output"),
+                    )
+    raise ShootError(f"shot {shot_id}: worker returned no video output", shot_id)
+
+
+def _character_refs_for_shot(movie: Path, shot: dict) -> list[Path]:
+    shot_id = str(shot.get("id") or "?")
+    referenced = {str(name) for name in (shot.get("references") or [])}
+    paths: list[Path] = []
+    for entry in load_sources_manifest(movie):
+        if entry.get("status") != "ingested" or entry.get("kind") != "image":
+            continue
+        if entry.get("role") != "character_ref":
+            continue
+        if str(entry.get("character") or "") not in referenced:
+            continue
+        local_rel = entry.get("local")
+        path = movie / str(local_rel) if local_rel else None
+        if path is None or not path.is_file() or path.stat().st_size <= 0:
+            raise ShootError(
+                f"shot {shot_id}: character reference {entry.get('id')} local file missing: {local_rel}",
+                shot_id,
+            )
+        paths.append(path)
+    return paths
+
+
+def _write_failed_meta(
+    meta_path: Path,
+    shot_id: str,
+    config: WorkersConfig,
+    shot: dict,
+    attempts: int,
+    error: str,
+    prompt_id: str | None,
+) -> None:
+    meta = {
+        "schema_version": 1,
+        "shot": shot_id,
+        "prompt_id": prompt_id,
+        "worker": config.primary.name,
+        "seed": shot.get("seed"),
+        "attempts": attempts,
+        "duration": shot.get("duration_seconds"),
+        "file": f"shots/{shot_id}/clip.mp4",
+        "digest": None,
+        "status": "failed",
+        "error": error,
+    }
+    _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
+
+
+def run_shots(
+    movie_dir: str | Path,
+    client: ComfyClient,
+    config: WorkersConfig,
+    *,
+    force: bool = False,
+    only: str | None = None,
+    clip_probe_fn: Callable[[Path, dict], dict] | None = None,
+) -> dict[str, Any]:
+    """Render each planned shot to shots/<shot-id>/clip.mp4 and shot.json."""
+    movie = Path(movie_dir)
+    plan_path = movie / "plan.yaml"
+    brief_path = movie / "brief.yaml"
+    if not plan_path.is_file():
+        raise FileNotFoundError(f"plan.yaml not found in {movie}; run `minimax_movies plan` first")
+    if not brief_path.is_file():
+        raise FileNotFoundError(f"brief.yaml not found in {movie}")
+    plan = yaml.safe_load(plan_path.read_text(encoding="utf-8"))
+    if not isinstance(plan, dict):
+        raise ShootError(f"plan.yaml in {movie} must be a mapping")
+    brief = load_brief(brief_path)
+
+    cap_path = movie / "capabilities.json"
+    if cap_path.is_file():
+        try:
+            capability = json.loads(cap_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ShootError(f"capabilities.json is invalid: {exc}") from exc
+    else:
+        capability = probe_capabilities(client, config)
+        _atomic_write_text(cap_path, json.dumps(capability, indent=2) + "\n")
+
+    shots = [s for s in (plan.get("shots") or []) if isinstance(s, dict)]
+    if only is not None:
+        matches = [s for s in shots if str(s.get("id")) == only]
+        if not matches:
+            available = ", ".join(str(s.get("id")) for s in shots)
+            raise ShootError(f"unknown shot {only}; plan has {available}", only)
+        shots = matches
+
+    if clip_probe_fn is None:
+        from minimax_movies.shoot import clip_probe as clip_probe_mod
+
+        clip_probe_fn = clip_probe_mod.probe_clip
+
+    worker_name = config.primary.name
+    slug = str((brief.get("movie") or {}).get("slug") or movie.name)
+    retry_limit = int(config.render_defaults.get("retry_on_worker_error", 1))
+    max_attempts = 1 + max(0, retry_limit)
+
+    results: list[dict[str, Any]] = []
+    for shot in shots:
+        shot_id = str(shot.get("id"))
+        shot_dir = movie / "shots" / shot_id
+        shot_dir.mkdir(parents=True, exist_ok=True)
+        clip_path = shot_dir / "clip.mp4"
+        meta_path = shot_dir / "shot.json"
+
+        previous: dict[str, Any] | None = None
+        if meta_path.is_file():
+            try:
+                loaded = json.loads(meta_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    previous = loaded
+            except ValueError:
+                previous = None
+        if (
+            not force
+            and previous is not None
+            and previous.get("status") == "done"
+            and clip_path.is_file()
+            and clip_path.stat().st_size > 0
+            and previous.get("digest") == _sha256(clip_path.read_bytes())
+        ):
+            results.append({"shot": shot_id, "status": "skipped", "meta": previous})
+            print(f"shoot: skipped {shot_id} (done digest matches)")
+            continue
+
+        engine = str(shot.get("engine") or "minimax-h3-image-to-video")
+        uploaded_refs: list[str] = []
+        still_name: str | None = None
+        if engine == ENGINE_R2V:
+            ref_paths = _character_refs_for_shot(movie, shot)
+            if not ref_paths:
+                raise ShootError(
+                    f"shot {shot_id}: engine {ENGINE_R2V} has no ingested character reference "
+                    "images in sources/manifest.json",
+                    shot_id,
+                )
+            for ref_path in ref_paths:
+                try:
+                    uploaded_refs.append(str(client.upload_image(ref_path)["name"]))
+                except WorkerError as exc:
+                    raise ShootError(
+                        f"shot {shot_id}: upload of reference {ref_path.name} failed: {exc}",
+                        shot_id,
+                    ) from exc
+        else:
+            still_path = movie / "storyboard" / f"{shot_id}.png"
+            if not still_path.is_file() or still_path.stat().st_size <= 0:
+                raise ShootError(
+                    f"shot {shot_id}: storyboard still missing or empty: {still_path}",
+                    shot_id,
+                )
+            try:
+                still_name = str(client.upload_image(still_path)["name"])
+            except WorkerError as exc:
+                raise ShootError(
+                    f"shot {shot_id}: upload of still failed: {exc}", shot_id
+                ) from exc
+
+        graph = build_h3_graph(
+            shot,
+            still_name,
+            capability,
+            config.render_defaults,
+            reference_images=uploaded_refs or None,
+        )
+
+        attempts = 0
+        prompt_id: str | None = None
+        data: bytes | None = None
+        while attempts < max_attempts:
+            attempts += 1
+            try:
+                prompt_id = client.submit(graph, client_id=f"shoot-{slug}-{shot_id}")
+                record = client.wait(prompt_id)
+                filename, subfolder, folder_type = _extract_video_output(record, shot_id)
+                data = client.download(
+                    filename, subfolder=subfolder, folder_type=folder_type
+                )
+            except WorkerError as exc:
+                if attempts < max_attempts:
+                    print(
+                        f"shoot: attempt {attempts} for {shot_id} failed ({exc}); retrying"
+                    )
+                    continue
+                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
+                print(f"shoot: failed {shot_id} after {attempts} attempts: {exc}")
+                raise ShootError(
+                    f"shot {shot_id}: failed after {attempts} attempt(s): {exc}", shot_id
+                ) from exc
+            except ShootError as exc:
+                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
+                raise
+            if not data:
+                error = ShootError(f"shot {shot_id}: worker returned a zero-byte clip", shot_id)
+                _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(error), prompt_id)
+                raise error
+            break
+
+        assert data is not None
+        _atomic_write_bytes(clip_path, data)
+        digest = _sha256(data)
+        try:
+            clip_info = clip_probe_fn(clip_path, shot)
+        except ClipProbeError as exc:
+            _write_failed_meta(meta_path, shot_id, config, shot, attempts, str(exc), prompt_id)
+            raise
+
+        meta = {
+            "schema_version": 1,
+            "shot": shot_id,
+            "prompt_id": prompt_id,
+            "worker": worker_name,
+            "seed": shot.get("seed"),
+            "attempts": attempts,
+            "duration": shot.get("duration_seconds"),
+            "file": f"shots/{shot_id}/clip.mp4",
+            "digest": digest,
+            "status": "done",
+            "engine": engine,
+            "clip": clip_info or {},
+        }
+        _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
+        results.append({"shot": shot_id, "status": "done", "meta": meta})
+        print(f"shoot: rendered {shot_id} ({prompt_id}, {attempts} attempt(s))")
+
+    return {"schema_version": 1, "movie": slug, "shots": results}
