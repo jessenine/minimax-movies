@@ -144,7 +144,7 @@ def test_golden_h3_image_to_video_graph(movie_dir):
 def test_short_shot_skips_context_windows(movie_dir):
     cfg = load_workers_config()
     shot = copy.deepcopy(_shot(movie_dir))
-    shot["duration_seconds"] = 4  # 96 frames <= 124 window
+    shot["duration_seconds"] = 4  # 96 frames snapped up to 107 <= 124 window
     graph = build_h3_graph(shot, "s01.png", capability_snapshot(), cfg.render_defaults)
     grouped = _by_class(graph)
     assert "MiniMaxH3ContextWindows" not in grouped
@@ -152,7 +152,7 @@ def test_short_shot_skips_context_windows(movie_dir):
     guider = grouped["BasicGuider"][0][1]["inputs"]
     assert scheduler["model"] == ["1", 0]
     assert guider["model"] == ["1", 0]
-    assert grouped["MiniMaxH3ImageToVideo"][0][1]["inputs"]["length"] == 96
+    assert grouped["MiniMaxH3ImageToVideo"][0][1]["inputs"]["length"] == 107
 
 
 def test_shot_longer_than_max_shot_seconds_is_rejected(movie_dir):
