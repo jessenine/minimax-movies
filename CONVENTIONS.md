@@ -2,7 +2,7 @@
 
 ## Language and runtime
 
-- Python 3.11+ (this box: 3.14.6). `src/minimax_movies/` holds the package; entry point is
+- Python 3.11+ (this box: 3.14.6). `minimax_movies/` holds the package; entry point is
   `python -m minimax_movies`.
 - Dependencies: stdlib (`urllib.request`, `json`, `hashlib`, `subprocess`, `pathlib`, `dataclasses`)
   plus **PyYAML** (already required by the bigpowers spec validators). Tests use **pytest**.
@@ -14,16 +14,16 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `src/minimax_movies/interview/` | Question bank loader, brief schema + validation, session (next questions, answers, summary) |
-| `src/minimax_movies/sources/` | Ingest user-supplied file paths and http(s) links into `sources/` with sha256; unresolved-source gate; anchor proposals from character images |
-| `src/minimax_movies/plan/` | Brief → deterministic shot plan; `plan.md` storyboard script |
-| `src/minimax_movies/comfy/` | Worker config, HTTP client, capability probe, overflow routing |
-| `src/minimax_movies/storyboard/` | Keyframe still prompts, generation, contact sheet |
-| `src/minimax_movies/shoot/` | MiniMax H3 workflow graph builder, submit/poll/download, clip probe |
-| `src/minimax_movies/qa/` | Vision judge (contact sheet → verdict), retry policy |
-| `src/minimax_movies/audio/` | MiniMax Music 3 bed, dialogue track association |
-| `src/minimax_movies/assemble/` | ffmpeg concat/normalize, title card, audio mux, ffprobe gate |
-| `src/minimax_movies/cli.py` | Argument parsing and stage dispatch only — no logic |
+| `minimax_movies/interview/` | Question bank loader, brief schema + validation, session (next questions, answers, summary) |
+| `minimax_movies/sources/` | Ingest user-supplied file paths and http(s) links into `sources/` with sha256; unresolved-source gate; anchor proposals from character images |
+| `minimax_movies/plan/` | Brief → deterministic shot plan; `plan.md` storyboard script |
+| `minimax_movies/comfy/` | Worker config, HTTP client, capability probe, overflow routing |
+| `minimax_movies/storyboard/` | Keyframe still prompts, generation, contact sheet |
+| `minimax_movies/shoot/` | MiniMax H3 workflow graph builder, submit/poll/download, clip probe |
+| `minimax_movies/qa/` | Vision judge (contact sheet → verdict), retry policy |
+| `minimax_movies/audio/` | MiniMax Music 3 bed, dialogue track association |
+| `minimax_movies/assemble/` | ffmpeg concat/normalize, title card, audio mux, ffprobe gate |
+| `minimax_movies/cli.py` | Argument parsing and stage dispatch only — no logic |
 | `tests/` | pytest suites mirroring `src/`; `tests/live/` holds `-m live` worker proofs |
 
 Stage boundaries: a stage reads inputs (brief, plan, config, prior artifacts) and writes its own

@@ -23,7 +23,7 @@ PyYAML and ffmpeg 8.1.2 installed.
 
 ## Decision
 
-Build the product as a Python 3.11+ package `src/minimax_movies/` invoked with
+Build the product as a Python 3.11+ package `minimax_movies/` invoked with
 `python -m minimax_movies`. Dependencies: stdlib (`urllib.request`, `json`, `hashlib`,
 `subprocess`, `pathlib`, `dataclasses`) + PyYAML. Tests are pytest. ffmpeg/ffprobe are invoked with
 argument lists, never `shell=True`. No third-party HTTP, imaging, ML or video libraries.

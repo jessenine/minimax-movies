@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/comfy/capability.py reads workers.cruisah.required_nodes and renders a
+      minimax_movies/comfy/capability.py reads workers.cruisah.required_nodes and renders a
       snapshot dict: comfyui_version, gpu, vram_total, nodes_present, model_choices (clip/vae/model
       combo options from the H3 and Music 3 nodes). Missing required node raises CapabilityError
       naming the node.

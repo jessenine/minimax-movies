@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/audio/music.py builds the MiniMax Music 3 graph (MiniMaxMusic3TextEncode
+      minimax_movies/audio/music.py builds the MiniMax Music 3 graph (MiniMaxMusic3TextEncode
       with caption/lyrics/seed/max_duration/cfg_scale/top_k, sampler, audio decode), submits it to
       cruisah, downloads audio/music.wav and writes audio/music.json; music disabled is a no-op.
     verify: python -m pytest tests/audio/test_music.py

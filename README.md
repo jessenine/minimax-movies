@@ -50,7 +50,7 @@ specs/product/ROADMAP.md  post-1.0 scope (web studio UI)
 config/workers.yaml  cruisah (primary), jix-omen (overflow + vision QA)
 docs/                interview playbook, movie loop, dev/testing guides, runbook
 examples/briefs/     a filled example brief
-src/minimax_movies/  package root (built by the epics)
+minimax_movies/  package root (built by the epics)
 ```
 
 ## Gates (must pass)

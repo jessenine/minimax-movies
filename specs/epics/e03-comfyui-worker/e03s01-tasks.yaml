@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/comfy/workers.py loads config/workers.yaml, exposes the primary worker
+      minimax_movies/comfy/workers.py loads config/workers.yaml, exposes the primary worker
       (cruisah), the overflow worker (jix-omen), thresholds and probe paths, and rejects configs
       missing worker_policy.primary.
     verify: python -m pytest tests/worker/test_workers_config.py
@@ -20,7 +20,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/comfy/client.py builds requests against /system_stats, /object_info,
+      minimax_movies/comfy/client.py builds requests against /system_stats, /object_info,
       /upload/image, /prompt, /queue, /history/{prompt_id}, /view and /interrupt; a fake ComfyUI
       HTTP server test covers submit/poll/download/interrupt round trips.
     verify: python -m pytest tests/worker/test_client.py

@@ -21,7 +21,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/sources/intake.py copies local files or downloads http(s) URLs into
+      minimax_movies/sources/intake.py copies local files or downloads http(s) URLs into
       movies/<slug>/sources/<src-id>-<name>.<ext>, sniffs kind, computes sha256/size, writes
       sources/manifest.json, allows duplicate-free reruns (unchanged file skipped, changed file
       re-ingested), and notes sources over 50 MB as large. Downloads are tested against a local
@@ -43,7 +43,7 @@ tasks:
     status: failing
     risk: P2
     detail: >
-      src/minimax_movies/sources/anchors.py sends the first ingested character reference image to
+      minimax_movies/sources/anchors.py sends the first ingested character reference image to
       the vision judge chain and drafts 3-4 appearance anchors; confirmed anchors are recorded with
       provenance derived-from-reference and the backend name; every backend failing raises
       QaUnavailable and writes no anchors.

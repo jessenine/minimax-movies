@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P0
     detail: >
-      src/minimax_movies/shoot/h3_graph.py builds the ComfyUI prompt graph from the shot, the
+      minimax_movies/shoot/h3_graph.py builds the ComfyUI prompt graph from the shot, the
       storyboard still, the capability snapshot (loader nodes + model file choices) and
       render_defaults: MiniMaxH3ImageToVideo (clip, vae, prompt, width, height, length),
       MiniMaxH3ContextWindows on the model when needed, image conditioning, KSampler with the shot
@@ -23,7 +23,7 @@ tasks:
     status: failing
     risk: P0
     detail: >
-      src/minimax_movies/shoot/runner.py submits one job per shot through the worker client,
+      minimax_movies/shoot/runner.py submits one job per shot through the worker client,
       polls to completion with backoff, downloads shots/<shot-id>/clip.mp4, writes shot.json, skips
       done shots unless --force, supports --only sNN, retries a worker error once and records attempts.
     verify: python -m pytest tests/shoot/test_shoot_run.py
@@ -33,7 +33,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/shoot/clip_probe.py runs ffprobe -print_format json, asserts a video
+      minimax_movies/shoot/clip_probe.py runs ffprobe -print_format json, asserts a video
       stream, width/height equal to the plan, duration within one frame and fps within 0.01, and
       raises ClipProbeError naming shot, expected and actual on mismatch.
     verify: python -m pytest tests/shoot/test_clip_probe.py

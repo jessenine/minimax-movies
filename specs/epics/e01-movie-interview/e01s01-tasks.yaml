@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/interview/question_bank.py loads specs/product/INTERVIEW_QUESTION_BANK.yaml,
+      minimax_movies/interview/question_bank.py loads specs/product/INTERVIEW_QUESTION_BANK.yaml,
       validates slot ids/keys/why/required/type, rejects duplicates, preserves section order, and
       evaluates ask_when against a brief (sound.music.enabled, sound.music.instrumental and boolean
       negations supported).
@@ -21,7 +21,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/brief.py defines schema_version 1, dotted get/set for nested keys
+      minimax_movies/brief.py defines schema_version 1, dotted get/set for nested keys
       (characters[].appearance_anchors included), rejects unknown keys, reports every missing
       required slot by dotted key, and returns the canonical digest (sha256 of sorted YAML).
     verify: python -m pytest tests/interview/test_brief.py
@@ -31,7 +31,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/cli.py routes interview next/answer/summary and brief check.
+      minimax_movies/cli.py routes interview next/answer/summary and brief check.
       next returns at most 3 questions (required first, defaults shown); answer writes the value
       with provenance; summary prints the contract echo with defaulted slots labelled; brief check
       exits 1 with the gap list when the brief is incomplete or unconfirmed.

@@ -19,7 +19,7 @@ and would be picked up automatically by `scripts/lib/python-env.sh`.
 ## Package shape
 
 ```
-src/minimax_movies/
+minimax_movies/
   __init__.py
   cli.py                  # python -m minimax_movies <verb>
   interview/  brief.py question_bank.py session.py

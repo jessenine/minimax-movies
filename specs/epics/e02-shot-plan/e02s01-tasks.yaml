@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/plan/compiler.py turns the beats into shot actions in order, distributes
+      minimax_movies/plan/compiler.py turns the beats into shot actions in order, distributes
       the runtime budget up to render.max_shot_seconds and deliverable.max_shots, derives seeds as
       render.seed + order - 1, and assembles prompt/motion/camera/references/audio per shot.
       Unknown character references or empty prompts raise PlanError naming the shot.

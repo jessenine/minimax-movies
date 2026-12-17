@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/storyboard/stills.py builds each still prompt from look.style,
+      minimax_movies/storyboard/stills.py builds each still prompt from look.style,
       look.setting, look.lighting, look.palette, shot action, shot camera and the appearance
       anchors of the referenced characters, plus a negative prompt; a shot referencing an
       unknown character raises PlanError. Style/character reference images are resolved through

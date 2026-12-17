@@ -111,7 +111,7 @@ this release" message.
 
 ## Architecture
 
-`src/minimax_movies/` holds pure, testable stages chained by a thin CLI: `interview` (question
+`minimax_movies/` holds pure, testable stages chained by a thin CLI: `interview` (question
 bank → validated brief) → `plan` (brief → deterministic shot plan) → `comfy` (HTTP client +
 capability probe for the workers) → `storyboard` (keyframe stills) → `shoot` (MiniMax H3 graph,
 submit/poll/download, clip probe) → `qa` (contact sheet + vision verdict, retry policy) → `audio`

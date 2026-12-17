@@ -47,6 +47,6 @@ handoff:
     feat/e01s01-interview-engine; then run the interview flow on a real idea
   blockers: none
   notes: >-
-    src/minimax_movies/ is empty apart from the package init - the implementation happens story
+    minimax_movies/ is empty apart from the package init - the implementation happens story
     by story through the capsules. The interview can still be run manually by an agent following
     docs/INTERVIEW_PLAYBOOK.md before the CLI exists.

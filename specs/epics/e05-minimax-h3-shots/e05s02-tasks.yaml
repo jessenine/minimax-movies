@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/qa/vision.py samples five frames with ffmpeg from a clip and tiles them
+      minimax_movies/qa/vision.py samples five frames with ffmpeg from a clip and tiles them
       into shots/<shot-id>/qa-contact-sheet.png, recording the file in shot.json under qa.frames.
     verify: python -m pytest tests/qa/test_contact_sheet.py
 
@@ -30,7 +30,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/qa/retry.py enforces the quality_mode budget (draft 1 take, polished 3),
+      minimax_movies/qa/retry.py enforces the quality_mode budget (draft 1 take, polished 3),
       derives the next seed from the attempt index, and records every attempt and verdict in
       shot.json; qa_unavailable is terminal unless --qa-strict, and never counts as a pass.
     verify: python -m pytest tests/qa/test_retry_policy.py

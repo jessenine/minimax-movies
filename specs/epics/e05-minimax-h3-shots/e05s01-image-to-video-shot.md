@@ -10,7 +10,7 @@ cruisah, so that the plan becomes footage and every clip can be trusted to match
 
 ## Acceptance criteria
 
-1. `src/minimax_movies/shoot/h3_graph.py` builds a MiniMax H3 image-to-video workflow graph from a
+1. `minimax_movies/shoot/h3_graph.py` builds a MiniMax H3 image-to-video workflow graph from a
    shot, the capability snapshot (loader node names and model file names) and the storyboard still:
    `MiniMaxH3ImageToVideo` (clip, vae, prompt, width, height, length), `MiniMaxH3ContextWindows`
    applied to the model for sequences beyond one window, the still as conditioning, a sampler with

@@ -7,6 +7,7 @@ dependencies = ["PyYAML>=6.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = [
   "live: needs the live ComfyUI worker on cruisah (or jix-omen when enabled)",
   "slow: takes more than a few seconds",
@@ -14,4 +15,5 @@ markers = [
 addopts = "-q"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["minimax_movies*"]

@@ -20,7 +20,7 @@ tasks:
     status: failing
     risk: P2
     detail: >
-      src/minimax_movies/comfy/router.py exposes route(job_kind, primary_queue_depth,
+      minimax_movies/comfy/router.py exposes route(job_kind, primary_queue_depth,
       jix_omen_reachable): keyframe stills overflow to jix-omen only when reachable and the cruisah
       queue depth exceeds worker_policy.overflow_queue_depth; H3 video and music jobs never
       overflow; the chosen worker is returned for the manifest.

@@ -10,7 +10,7 @@ tasks:
     status: failing
     risk: P1
     detail: >
-      src/minimax_movies/assemble/cut.py normalizes each clip to the plan width/height/fps with
+      minimax_movies/assemble/cut.py normalizes each clip to the plan width/height/fps with
       ffmpeg and concatenates them in plan order, refusing unfinished shots unless --allow-partial;
       ffmpeg arguments are argument lists, never shell strings.
     verify: python -m pytest tests/assemble/test_concat.py
