@@ -6,8 +6,40 @@
 | --- | --- | --- |
 | CLI + tests + ffmpeg assembly | Skadoosh (this box) | `python -m minimax_movies ...`, `python -m pytest` |
 | ComfyUI renders (stills, MiniMax H3, Music 3) | cruisah `http://cruisah.localdomain:8188` | HTTP API, systemd unit `comfyui.service` (survives reboot) |
+| Native Metal H3 render (verified; CLI adapter pending) | mac-studio `jix@192.168.1.134` | `zuiho-kai/h3-metal` FastH3 at `~/src/h3-metal/h3` |
 | Vision QA | local DeepSeek 1214 `http://192.168.1.200:8000/v1`, local Qwen4 `http://192.168.1.251:8888/v1`, jix-omen Ollama `:11434` | HTTP OpenAI-compatible |
 | Overflow stills | jix-omen ComfyUI `:8188` when started | HTTP API; optional |
+
+## Mac Studio native H3 runner (verified 2026-12-18)
+
+mac-studio is an Apple M5 Max with 48 GiB unified memory (macOS 27.3, user `jix`,
+LAN `192.168.1.134`). It is Wi-Fi connected and sleeps; wake it with the UniFi classic
+`cmd/devmgr` wake API before SSH, and keep it awake during long work with `caffeinate -dimsu`.
+
+- Runner: `zuiho-kai/h3-metal` built at `~/src/h3-metal/h3` (Command Line Tools 27.3 + SDK).
+- Model snapshot: `~/models/MiniMax-H3` — 82 files / 147.9 GB (FL2VA + FastH3-4step).
+  FastH3 transformer lives at `FastH3-4step/transformer`; `FL2VA/transformer` is a symlink to it
+  (the 66 GB base FL2VA transformer was not downloaded). Ref2VA is not installed.
+- Media tools: static ffmpeg/ffprobe 6.0 in `~/bin`.
+
+Smoke commands (run with `PATH=$HOME/bin:$PATH` from `~/src/h3-metal`):
+
+```sh
+./h3 -d ./MiniMax-H3 --info
+H3_VAE_BF16=1 ./h3 --profile -d ./MiniMax-H3 --fasth3 --use-int8-row-fc2 \
+  -p "a red fox leaps off a mossy log at dawn" \
+  --width 768 --height 448 --frames 49 --seed 0 -o outputs/fasth3-smoke.mp4
+```
+
+Measured 2026-12-18: `--info` reports M5 Max and FL2VA DiT 14 files / 65.285 GiB. The 4-step
+FastH3 smoke exited 0 and ffprobe confirmed H.264 768x448, 56 frames (49 requested, rounded to
+5+17n), AAC 32 kHz stereo, 2.333 s. Phases: text encoder 7.56 s, DiT load 17.98 s, denoise
+12.53 s, audio VAE 1.93 s, video VAE 6.63 s.
+
+First-frame I2V smoke (`--first-frame`, 1280x704, 192 frames, seed 0) also exited 0: ffprobe
+confirmed H.264 1280x704, 192 frames, AAC stereo, 8.000 s; peak DiT memory 28.5 GiB, denoise
+402.8 s, video decode 54.8 s. The current `minimax-movies` CLI still targets cruisah's ComfyUI
+HTTP API; wiring the native runner in as a shoot backend is pending.
 
 ## Gates before merging
 
