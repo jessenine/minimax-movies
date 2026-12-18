@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import sys
 import wave
 from pathlib import Path
@@ -31,12 +33,36 @@ def main() -> int:
     except Exception as exc:  # pragma: no cover - environment-dependent
         print(f"vosk import failed: {exc}", file=sys.stderr)
         return 3
+    grammar = None
+    grammar_env = os.environ.get("MINIMAX_ASR_GRAMMAR")
+    if grammar_env:
+        try:
+            phrases = json.loads(grammar_env)
+            if not isinstance(phrases, list) or not phrases:
+                raise ValueError("expected a non-empty JSON list of strings")
+            normalized = []
+            for phrase in phrases:
+                if not isinstance(phrase, str):
+                    raise ValueError("expected a non-empty JSON list of strings")
+                words = " ".join(re.findall(r"[a-z0-9']+", phrase.lower()))
+                if not words:
+                    raise ValueError("expected a non-empty JSON list of strings")
+                if words not in normalized:
+                    normalized.append(words)
+            grammar = json.dumps([*normalized, "[unk]"])
+        except Exception as exc:
+            print(f"invalid MINIMAX_ASR_GRAMMAR: {exc}", file=sys.stderr)
+            return 2
     try:
         with wave.open(str(wav_path), "rb") as wf:
             rate = wf.getframerate()
             duration = wf.getnframes() / float(rate) if rate else 0.0
             model = vosk.Model(str(model_path))
-            rec = vosk.KaldiRecognizer(model, rate)
+            rec = (
+                vosk.KaldiRecognizer(model, rate, grammar)
+                if grammar
+                else vosk.KaldiRecognizer(model, rate)
+            )
             rec.SetWords(True)
             words = []
             text_parts = []
@@ -54,7 +80,13 @@ def main() -> int:
     except Exception as exc:  # pragma: no cover
         print(f"transcription failed: {exc}", file=sys.stderr)
         return 4
-    text = " ".join(part.strip() for part in text_parts if part and part.strip()).strip()
+    text = re.sub(
+        r"\s+",
+        " ",
+        " ".join(part.strip() for part in text_parts if part and part.strip())
+        .replace("[unk]", " ")
+        .strip(),
+    ).strip()
     payload = {
         "text": text,
         "words": [
@@ -65,6 +97,7 @@ def main() -> int:
                 "conf": float(w.get("conf", 0.0)),
             }
             for w in words
+            if str(w.get("word", "")) != "[unk]"
         ],
         "duration_seconds": round(duration, 3),
     }

@@ -19,6 +19,7 @@ epics:
   e14: done
   e15: done
   e16: done
+  e17: done
 stories:
   e01s01:
     status: done
@@ -136,6 +137,14 @@ stories:
     status: done
     epic: e16
     title: Final-MP4 ASR dialogue timing verification
+  e17s01:
+    status: done
+    epic: e17
+    title: Exact-aspect delivery resolution, letterbox framing and ffprobe resolution gate
+  e17s02:
+    status: done
+    epic: e17
+    title: ASR expected-line grammar bias for mixed final audio
 development_status:
   e01s01: done
   e01s02: done
@@ -166,3 +175,5 @@ development_status:
   e15s01: done
   e16s01: done
   e16s02: done
+  e17s01: done
+  e17s02: done

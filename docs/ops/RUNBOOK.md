@@ -67,6 +67,19 @@ python -m minimax_movies assemble movies/<slug> --native-audio  # explicit nativ
 If the model or deps are missing, assembly fails closed with an `AudioError`; fix the cache or
 disable the `asr` section (`enabled: false`) only when ASR is not wanted.
 
+ASR verification biases Vosk with the expected dialogue lines via `MINIMAX_ASR_GRAMMAR` (normalized
+lowercase word phrases), records the grammar in manifest `asr`, and filters `[unk]`. Without this
+bias the small English model can mishear a clean line such as "seed" as "see" under music.
+
+## Delivery framing
+
+MiniMax H3 renders on a 32 px grid, so a 1280x720 16:9 request renders as 1280x704. The plan keeps
+`format.resolution` as the render resolution and adds `format.delivery_resolution` (1280x720);
+`assemble` letterboxes clips/cards into the exact delivery frame, records manifest `framing`, and
+fails closed if ffprobe reports a frame size different from the delivery frame. Legacy plans without
+`delivery_resolution` derive the exact-aspect delivery frame from `format.resolution` and
+`format.aspect_ratio`.
+
 ## Gates before merging
 
 ```bash

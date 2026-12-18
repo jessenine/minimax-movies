@@ -28,9 +28,10 @@ you:  "A tiny robot waters the last garden on Mars."
    Reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
 5. **Sound** — MiniMax Music 3 music bed; mapped dialogue is synthesized to clean per-shot WAV
    stems with local mac-studio `say` TTS when enabled.
-6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4` (native clip audio muted by default;
-   `--native-audio` opts in); ffprobe proves duration/streams and Vosk ASR verifies each dialogue
-   line lands inside its shot window.
+6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4` at the exact delivery aspect ratio
+   (1280x720 for the default 16:9 request, letterboxed from the 32-grid 1280x704 render; native
+   clip audio muted by default, `--native-audio` opts in); ffprobe proves duration/streams/frame
+   size and Vosk ASR verifies each dialogue line lands inside its shot window.
 
 The interview protocol the agent follows is in [`docs/INTERVIEW_PLAYBOOK.md`](docs/INTERVIEW_PLAYBOOK.md);
 the question bank is [`specs/product/INTERVIEW_QUESTION_BANK.yaml`](specs/product/INTERVIEW_QUESTION_BANK.yaml).

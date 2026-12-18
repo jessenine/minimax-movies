@@ -20,6 +20,7 @@ from minimax_movies.assemble.title_card import (
 )
 from minimax_movies.brief import load_brief
 from minimax_movies.errors import AssembleError, AudioError
+from minimax_movies.format_policy import aspect_matches, delivery_resolution, parse_aspect_ratio
 
 FADE_SECONDS = 0.5
 DURATION_TOLERANCE_SECONDS = 0.5
@@ -88,6 +89,36 @@ def _parse_resolution(plan: dict) -> tuple[int, int]:
     if shots:
         return int(shots[0].get("width") or 1280), int(shots[0].get("height") or 720)
     raise AssembleError("plan has no format.resolution or shot dimensions")
+
+
+def _delivery_dimensions(plan: dict) -> tuple[int, int, int, int, str]:
+    """Resolve the exact-aspect delivery frame from the plan's render resolution and format."""
+    fmt = plan.get("format") or {}
+    render_width, render_height = _parse_resolution(plan)
+    aspect_ratio = str(fmt.get("aspect_ratio") or "16:9")
+    if parse_aspect_ratio(aspect_ratio) is None:
+        raise AssembleError(f"plan has invalid format.aspect_ratio: {aspect_ratio!r}")
+    explicit = fmt.get("delivery_resolution")
+    if explicit:
+        match = re.match(r"^\s*(\d+)\s*x\s*(\d+)\s*$", str(explicit))
+        if not match:
+            raise AssembleError(
+                f"plan has invalid format.delivery_resolution: {explicit!r}"
+            )
+        width, height = int(match.group(1)), int(match.group(2))
+        if not aspect_matches(width, height, aspect_ratio):
+            raise AssembleError(
+                f"plan format.delivery_resolution {width}x{height} does not match "
+                f"format.aspect_ratio {aspect_ratio}"
+            )
+        return width, height, render_width, render_height, aspect_ratio
+    width, height = delivery_resolution(render_width, render_height, aspect_ratio)
+    if not aspect_matches(width, height, aspect_ratio):
+        raise AssembleError(
+            f"cannot derive an exact {aspect_ratio} delivery frame from "
+            f"{render_width}x{render_height}"
+        )
+    return width, height, render_width, render_height, aspect_ratio
 
 
 def normalize_clip_args(
@@ -331,8 +362,10 @@ def probe_final(
     ffprobe_bin: str = "ffprobe",
     run: Callable[[list[str]], tuple[int, str, str]] | None = None,
     timeout: float = 120.0,
+    expected_width: int | None = None,
+    expected_height: int | None = None,
 ) -> dict[str, Any]:
-    """ffprobe gate: mp4 container, video stream, required audio stream and duration."""
+    """ffprobe gate: mp4 container, video stream, required audio stream, duration and frame size."""
     cmd = [
         ffprobe_bin,
         "-v",
@@ -396,6 +429,16 @@ def probe_final(
             actual=duration,
         )
     video = video_streams[0]
+    width = int(video.get("width") or 0)
+    height = int(video.get("height") or 0)
+    if expected_width is not None and expected_height is not None:
+        if width != int(expected_width) or height != int(expected_height):
+            raise AssembleError(
+                f"final cut resolution expected {expected_width}x{expected_height}, "
+                f"got {width}x{height}",
+                expected=f"{expected_width}x{expected_height}",
+                actual=f"{width}x{height}",
+            )
     return {
         "format_name": format_name,
         "duration": duration,
@@ -403,8 +446,8 @@ def probe_final(
         "has_audio": bool(audio_streams),
         "video_codec": str(video.get("codec_name") or ""),
         "audio_codec": str(audio_streams[0].get("codec_name") or "") if audio_streams else None,
-        "width": int(video.get("width") or 0),
-        "height": int(video.get("height") or 0),
+        "width": width,
+        "height": height,
     }
 
 
@@ -474,7 +517,7 @@ def assemble_movie(
         raise AssembleError("refusing to assemble: no finished shots")
     included = finished
 
-    width, height = _parse_resolution(plan)
+    width, height, render_width, render_height, aspect_ratio = _delivery_dimensions(plan)
     fps = int((plan.get("format") or {}).get("fps") or 24)
     final_dir = movie / "final"
     work_dir = final_dir / "work"
@@ -680,7 +723,21 @@ def assemble_movie(
                 expected_duration,
                 audio_required,
                 ffprobe_bin=ffprobe_bin,
+                expected_width=width,
+                expected_height=height,
             )
+        if isinstance(probe_stats, dict) and (
+            probe_stats.get("width") is not None or probe_stats.get("height") is not None
+        ):
+            actual_width = int(probe_stats.get("width") or 0)
+            actual_height = int(probe_stats.get("height") or 0)
+            if actual_width != width or actual_height != height:
+                raise AssembleError(
+                    f"final cut resolution expected {width}x{height}, "
+                    f"got {actual_width}x{actual_height}",
+                    expected=f"{width}x{height}",
+                    actual=f"{actual_width}x{actual_height}",
+                )
         if config is not None and dialogue_checks:
             from minimax_movies.audio.asr import load_asr_config, verify_final_dialogue
 
@@ -724,6 +781,13 @@ def assemble_movie(
             "muted_by_default": not bool(native_audio),
         },
         "no_music": bool(no_music),
+        "framing": {
+            "aspect_ratio": aspect_ratio,
+            "render_resolution": f"{render_width}x{render_height}",
+            "delivery_resolution": f"{width}x{height}",
+            "exact_aspect": True,
+            "padded_from_render": f"{render_width}x{render_height}" != f"{width}x{height}",
+        },
         "ffmpeg_args": ffmpeg_args,
         "subtitles": subtitles_info,
         "expected_duration_seconds": expected_duration,

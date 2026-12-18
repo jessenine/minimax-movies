@@ -1,0 +1,12 @@
+story: e17s02
+story_id: e17s02
+epic: e17
+title: ASR expected-line grammar bias for mixed final audio
+status: passing
+spec: e17s02-asr-grammar.md
+tasks:
+  - id: t01
+    title: Normalized expected-line grammar env, manifest provenance and Vosk grammar parsing
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_asr.py

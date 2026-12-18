@@ -225,3 +225,16 @@ epics:
     stories:
       - e16s01
       - e16s02
+  - id: e17
+    title: Exact 16:9 delivery framing and expected-line ASR grammar
+    file: epics/e17-delivery-framing/epic.yaml
+    capsule_dir: epics/e17-delivery-framing
+    wsjf: 8.8
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 8
+      risk_reduction: 9
+      job_size: 2
+    stories:
+      - e17s01
+      - e17s02

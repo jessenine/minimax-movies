@@ -1,0 +1,36 @@
+epic: e17
+title: Exact 16:9 delivery framing and expected-line ASR grammar
+status: done
+release: "unreleased"
+wsjf: 8.8
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 8
+  risk_reduction: 9
+  job_size: 2
+goal: >
+  Deliver every cut in the exact aspect ratio promised by the brief: render clips stay on the
+  H3 32 px grid (1280x704 for a 1280x720 16:9 request), while assembly letterboxes/pads to the
+  exact 16:9 delivery frame (1280x720) and fails closed when ffprobe shows an off-aspect frame.
+  Fix the legacy film to 1280x720 and bias Vosk decoding with the expected dialogue lines so a
+  clean TTS stem mixed under music is recognised instead of misheard as "see".
+stories:
+  - id: e17s01
+    title: Exact-aspect delivery resolution, letterbox framing and ffprobe resolution gate
+    status: done
+    spec: e17s01-delivery-framing.md
+    tasks: e17s01-tasks.yaml
+    verify: "python -m pytest tests/plan/test_compiler.py tests/assemble/test_delivery_format.py tests/assemble/test_concat.py tests/assemble/test_final_probe.py"
+  - id: e17s02
+    title: ASR expected-line grammar bias for mixed final audio
+    status: done
+    spec: e17s02-asr-grammar.md
+    tasks: e17s02-tasks.yaml
+    verify: "python -m pytest tests/audio/test_asr.py"
+acceptance:
+  - plan format records exact-aspect delivery_resolution alongside the 32-grid render resolution (1280x720 delivery for 1280x704 render on a 16:9 request)
+  - assembly normalizes clips/cards to the exact delivery frame with scale/pad letterboxing, records framing provenance in the manifest, and derives the delivery frame for legacy plans lacking delivery_resolution
+  - ffprobe rejection fails closed when the final width/height differs from the expected delivery frame, removing the final MP4 and manifest
+  - expected dialogue lines are normalized into a Vosk grammar (via MINIMAX_ASR_GRAMMAR) and recorded in manifest asr, with [unk] filtered from transcript output
+  - legacy movies/tiny-robot-mars is re-assembled at 1280x720 with clean TTS dialogue, muted native audio, and passing ASR timing
+  - full pytest and all planning gates pass

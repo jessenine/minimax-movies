@@ -34,8 +34,9 @@ def test_missing_music_fails_naming_file_unless_no_music(tmp_path):
     assert manifest["audio_required"] is False
     assert manifest["audio_sources"] == []
     assert manifest["native_audio"] == {
-        "included": True,
+        "included": False,
         "source": "final/work/video_only.mp4",
+        "muted_by_default": True,
     }
     assert (movie / "final" / "tiny-robot-mars.mp4").is_file()
 
@@ -58,13 +59,15 @@ def test_music_mux_args_trim_and_fade_and_manifest_audio_sources(tmp_path):
     mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
     assert str(movie / "audio" / "music.wav") in mux
     filter_complex = mux[mux.index("-filter_complex") + 1]
-    assert "[0:a]" in filter_complex
+    assert "[0:a]" not in filter_complex
+    assert "[1:a]" in filter_complex
     assert "atrim=0:30.000" in filter_complex
     assert "afade=t=out" in filter_complex
-    assert "amix=inputs=2" in filter_complex
+    assert "amix=" not in filter_complex
     assert manifest["native_audio"] == {
-        "included": True,
+        "included": False,
         "source": "final/work/video_only.mp4",
+        "muted_by_default": True,
     }
     assert "-map" in mux and "0:v:0" in mux
     assert "-c:a" in mux and "aac" in mux
@@ -94,19 +97,20 @@ def test_dialogue_tracks_mixed_at_shot_offsets_with_music(tmp_path):
     assert dialogue_source["offset_seconds"] == pytest.approx(24.5)
     mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
     filter_complex = mux[mux.index("-filter_complex") + 1]
-    assert "[0:a]" in filter_complex
-    assert "adelay=24500" not in filter_complex
+    assert "[0:a]" not in filter_complex
+    assert "adelay=24500|24500" in filter_complex
     assert "amix=inputs=2" in filter_complex
-    assert str(movie / "shots" / dialogue_shot / "dialogue.wav") not in mux
+    assert str(movie / "shots" / dialogue_shot / "dialogue.wav") in mux
     assert manifest["native_audio"] == {
-        "included": True,
+        "included": False,
         "source": "final/work/video_only.mp4",
+        "muted_by_default": True,
     }
     assert manifest["audio_required"] is True
     assert manifest["expected_duration_seconds"] == pytest.approx(31.5)
 
 
-def test_native_audio_only_mux_copies_audio_without_mix(tmp_path):
+def test_dialogue_stem_only_mix_and_native_audio_opt_in(tmp_path):
     movie, _plan, _brief = make_movie(
         tmp_path, dialogue=True, music_enabled=False, dialogue_tracks=True
     )
@@ -114,9 +118,24 @@ def test_native_audio_only_mux_copies_audio_without_mix(tmp_path):
     manifest = assemble_movie(movie, run_ffmpeg=ff, probe_fn=passthrough_probe)
     mux = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "audio_mux"][0]
     filter_complex = mux[mux.index("-filter_complex") + 1]
-    assert "[0:a]" in filter_complex
+    assert "[0:a]" not in filter_complex
+    assert "adelay=23000|23000" in filter_complex
     assert "amix=" not in filter_complex
-    assert manifest["native_audio"]["included"] is True
+    assert manifest["native_audio"]["included"] is False
+
+    ff2 = FakeFfmpeg()
+    manifest2 = assemble_movie(
+        movie, run_ffmpeg=ff2, probe_fn=passthrough_probe, native_audio=True
+    )
+    mux2 = [e["args"] for e in manifest2["ffmpeg_args"] if e["step"] == "audio_mux"][0]
+    filter_complex2 = mux2[mux2.index("-filter_complex") + 1]
+    assert "[0:a]" in filter_complex2
+    assert "amix=inputs=2" in filter_complex2
+    assert manifest2["native_audio"] == {
+        "included": True,
+        "source": "final/work/video_only.mp4",
+        "muted_by_default": False,
+    }
 
 
 def test_dialogue_containment_and_timing_recorded_in_manifest(tmp_path):

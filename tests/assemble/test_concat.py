@@ -73,7 +73,7 @@ def test_normalizes_and_concatenates_in_plan_order(tmp_path):
         assert isinstance(args, list) and all(isinstance(a, str) for a in args)
         assert str(movie / "shots" / shot["id"] / "clip.mp4") in args
         vf = args[args.index("-vf") + 1]
-        expected_scale = plan["format"]["resolution"].replace("x", ":")
+        expected_scale = plan["format"]["delivery_resolution"].replace("x", ":")
         assert f"scale={expected_scale}" in vf and "fps=24" in vf
         assert "-an" not in args
         assert "-c:a" in args and args[args.index("-c:a") + 1] == "aac"

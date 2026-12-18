@@ -77,6 +77,31 @@ def test_transcribe_final_audio_runs_ffmpeg_and_external_command(tmp_path):
     assert calls[1][1][-1].endswith("final-16k.wav")
 
 
+def test_transcribe_final_audio_passes_expected_line_grammar_env(tmp_path, monkeypatch):
+    final = tmp_path / "final.mp4"
+    final.write_bytes(b"fake-mp4")
+    captured = {}
+
+    def decode(argv, timeout):
+        Path(argv[-1]).write_bytes(b"RIFF" + b"\x00" * 100)
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    def fake_run(argv, **kwargs):
+        captured["argv"] = list(argv)
+        captured["env"] = dict(kwargs.get("env") or {})
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps(TRANSCRIPT), stderr="")
+
+    monkeypatch.setattr("minimax_movies.audio.asr.subprocess.run", fake_run)
+    transcript = transcribe_final_audio(
+        final,
+        ASR_CONFIG,
+        decode_runner=decode,
+        grammar=["One more seed."],
+    )
+    assert captured["env"]["MINIMAX_ASR_GRAMMAR"] == json.dumps(["one more seed"])
+    assert transcript["grammar"] == ["one more seed"]
+
+
 def test_verify_dialogue_transcript_pass_and_failures():
     checks = [
         {
@@ -134,6 +159,7 @@ def test_assemble_runs_asr_and_records_result(tmp_path):
         asr_runner=asr,
     )
     assert manifest["asr"]["status"] == "passed"
+    assert manifest["asr"]["grammar"] == ["one more seed"]
     assert manifest["asr"]["checks"][0]["detected_text"] == "one more seed"
     assert manifest["asr"]["checks"][0]["shot"] == "s04"
 

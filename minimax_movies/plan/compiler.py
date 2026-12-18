@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 from minimax_movies.brief import brief_digest, check_brief
+from minimax_movies.format_policy import delivery_resolution
 from minimax_movies.interview.question_bank import QuestionBank
 
 SCHEMA_VERSION = 1
@@ -294,6 +295,8 @@ def compile_plan(
     if spatial_step:
         width = max(spatial_step, (width // spatial_step) * spatial_step)
         height = max(spatial_step, (height // spatial_step) * spatial_step)
+    aspect_ratio = str(fmt.get("aspect_ratio") or "16:9")
+    delivery_width, delivery_height = delivery_resolution(width, height, aspect_ratio)
     base_seed = int(render.get("seed") if render.get("seed") is not None else 1234)
 
     shots: list[dict] = []
@@ -383,8 +386,9 @@ def compile_plan(
         "title": title,
         "brief_digest": brief_digest(brief),
         "format": {
-            "aspect_ratio": str(fmt.get("aspect_ratio") or "16:9"),
+            "aspect_ratio": aspect_ratio,
             "resolution": f"{width}x{height}",
+            "delivery_resolution": f"{delivery_width}x{delivery_height}",
             "requested_resolution": f"{requested_width}x{requested_height}",
             "fps": fps,
             "target_runtime_seconds": runtime,
@@ -409,8 +413,11 @@ def render_plan_md(plan: dict) -> str:
     fmt = plan.get("format") or {}
     shots = plan.get("shots") or []
     resolution = fmt.get("resolution")
+    delivery = fmt.get("delivery_resolution")
     requested = fmt.get("requested_resolution")
-    if requested and str(requested) != str(resolution):
+    if delivery and str(delivery) != str(resolution):
+        resolution_text = f"{delivery} delivery (rendered {resolution} on 32 px grid)"
+    elif requested and str(requested) != str(resolution):
         resolution_text = f"{resolution} (requested {requested}, snapped to 32 px grid)"
     else:
         resolution_text = str(resolution)

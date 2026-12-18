@@ -50,6 +50,7 @@ def test_plan_top_level_and_shot_shape(brief, bank):
     assert plan["total_duration_seconds"] == 30
     assert plan["format"]["aspect_ratio"] == "16:9"
     assert plan["format"]["resolution"] == "1280x704"
+    assert plan["format"]["delivery_resolution"] == "1280x720"
     assert plan["format"]["requested_resolution"] == "1280x720"
     assert plan["format"]["fps"] == 24
     assert len(plan["brief_digest"]) == 64
@@ -71,9 +72,11 @@ def test_plan_top_level_and_shot_shape(brief, bank):
 
 def test_plan_snaps_dimensions_down_to_the_minimax_h3_32px_grid(brief, bank):
     brief["format"]["resolution"] = "720x1280"
+    brief["format"]["aspect_ratio"] = "9:16"
     plan = compile_plan(brief, bank)
     assert plan["format"]["requested_resolution"] == "720x1280"
     assert plan["format"]["resolution"] == "704x1280"
+    assert plan["format"]["delivery_resolution"] == "720x1280"
     for shot in plan["shots"]:
         assert shot["width"] % 32 == 0 and shot["height"] % 32 == 0
         assert shot["width"] <= 720 and shot["height"] <= 1280
@@ -83,6 +86,7 @@ def test_plan_keeps_grid_aligned_resolution_unchanged(brief, bank):
     brief["format"]["resolution"] = "1024x576"
     plan = compile_plan(brief, bank)
     assert plan["format"]["resolution"] == "1024x576"
+    assert plan["format"]["delivery_resolution"] == "1024x576"
     assert plan["format"]["requested_resolution"] == "1024x576"
     for shot in plan["shots"]:
         assert shot["width"] == 1024 and shot["height"] == 576

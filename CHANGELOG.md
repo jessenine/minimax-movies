@@ -5,6 +5,14 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Exact-aspect delivery framing (e17): plan format records both the 32-grid render resolution
+  (`resolution`) and `delivery_resolution` (e.g. 1280x704 render -> 1280x720 delivery for a 16:9
+  request); assembly letterboxes clips/cards to the exact delivery frame, derives it for legacy
+  plans lacking the field, records manifest `framing`, and fails closed when ffprobe or a probe
+  result reports an off-aspect frame. `plan.md` shows the delivery frame.
+- Expected-line ASR grammar bias (e17): final-MP4 Vosk verification normalizes expected dialogue
+  lines into a phrase grammar passed via `MINIMAX_ASR_GRAMMAR`, records `grammar` in manifest
+  `asr`, rejects malformed grammar, and filters `[unk]` from transcripts.
 - Local TTS dialogue stems and ASR verification (e16): `config/workers.yaml` gains validated
   `tts` (macOS `say` on mac-studio over ssh/scp) and `asr` (external Vosk helper over 16 kHz mono
   PCM) sections. `run_dialogue` synthesizes a clean per-shot `dialogue.wav` when TTS is enabled,
@@ -41,6 +49,9 @@ All notable changes to `minimax-movies`. Dates are 2026.
   dependency clip is missing. Previous-frame is rejected for reference-to-video plans.
 
 ### Changed
+- Cuts now deliver exact aspect ratio (16:9 at 1280x720 for the default 1280x720 request) even
+  though H3 renders on the 32-grid (1280x704); `movies/tiny-robot-mars` was re-assembled at
+  1280x720 with muted native audio, a clean 1.07 s TTS dialogue stem and passing ASR timing.
 - Generated native clip audio is muted by default in `assemble`; music and TTS dialogue stems
   carry the mix. Pass `assemble --native-audio` to opt back in to mixing clip audio.
 - MiniMax H3 video shots render on mac-studio's native FastH3 runner by default;

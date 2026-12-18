@@ -150,7 +150,7 @@ def test_assemble_fails_when_probe_gate_fails_and_no_manifest_written(tmp_path):
 def test_cli_assemble_reports_output(tmp_path, capsys, monkeypatch):
     from minimax_movies.cli import main
 
-    def fake_assemble(movie_dir, allow_partial=False, no_music=False):
+    def fake_assemble(movie_dir, allow_partial=False, no_music=False, native_audio=False, config=None):
         return {
             "shots": [{"shot": "s01"}],
             "cards": [],
@@ -246,5 +246,6 @@ def test_real_ffmpeg_assembly_with_music_and_gate(tmp_path):
     stats = manifest["probe"]
     assert stats["has_video"] is True and stats["has_audio"] is True
     assert stats["duration"] == pytest.approx(2.0, abs=0.5)
+    assert stats["width"] == 320 and stats["height"] == 180
     assert manifest["output"]["sha256"] == hashlib.sha256(final.read_bytes()).hexdigest()
     assert (movie / "final" / "manifest.json").is_file()

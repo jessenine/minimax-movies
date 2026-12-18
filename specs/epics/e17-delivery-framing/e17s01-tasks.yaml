@@ -1,0 +1,17 @@
+story: e17s01
+story_id: e17s01
+epic: e17
+title: Exact-aspect delivery resolution, letterbox framing and ffprobe resolution gate
+status: passing
+spec: e17s01-delivery-framing.md
+tasks:
+  - id: t01
+    title: Format policy helpers and plan delivery_resolution with legacy fallback
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/plan/test_compiler.py tests/assemble/test_delivery_format.py
+  - id: t02
+    title: Delivery-size cards/normalization, framing manifest and ffprobe resolution fail-closed gate
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/assemble/test_delivery_format.py tests/assemble/test_concat.py tests/assemble/test_final_probe.py

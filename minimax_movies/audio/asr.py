@@ -54,6 +54,11 @@ def _default_decode(argv: list[str], timeout: float) -> Any:
     return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
 
 
+def _grammar_phrase(text: str) -> str:
+    """Normalize an expected line to lowercase words suitable for a Vosk grammar."""
+    return " ".join(re.findall(r"[a-z0-9']+", str(text).lower()))
+
+
 def transcribe_final_audio(
     final_path: str | Path,
     config: Any,
@@ -61,6 +66,7 @@ def transcribe_final_audio(
     decode_runner: Callable[[list[str], float], Any] | None = None,
     asr_runner: Callable[[list[str], float], Any] | None = None,
     ffmpeg_bin: str = "ffmpeg",
+    grammar: list[str] | None = None,
 ) -> dict[str, Any]:
     asr = load_asr_config(config)
     if asr is None:
@@ -105,6 +111,17 @@ def transcribe_final_audio(
         if asr.get("pythonpath"):
             extra = str((REPO_ROOT / asr["pythonpath"]).resolve())
             env["PYTHONPATH"] = extra + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        used_grammar = None
+        if grammar is not None:
+            phrases = []
+            for phrase in grammar:
+                normalized = _grammar_phrase(phrase)
+                if normalized and normalized not in phrases:
+                    phrases.append(normalized)
+            if not phrases:
+                raise AudioError("ASR grammar must contain at least one non-empty phrase")
+            env["MINIMAX_ASR_GRAMMAR"] = json.dumps(phrases)
+            used_grammar = phrases
         runner = asr_runner
         try:
             if runner is None:
@@ -153,6 +170,7 @@ def transcribe_final_audio(
             "text": str(data.get("text") or " ".join(w["word"] for w in words)).strip(),
             "words": words,
             "duration_seconds": float(data.get("duration_seconds") or 0.0),
+            "grammar": list(used_grammar or []),
         }
 
 
@@ -268,18 +286,25 @@ def verify_final_dialogue(
     if not checks:
         return {"status": "skipped", "reason": "no dialogue checks", "checks": []}
     expectations = {str(shot.get("id")): _expected_line(shot) for shot in included_shots}
+    grammar: list[str] = []
+    for check in checks:
+        line = _grammar_phrase(expectations.get(str(check.get("shot")) or ""))
+        if line and line not in grammar:
+            grammar.append(line)
     transcript = transcribe_final_audio(
         final_path,
         config,
         decode_runner=decode_runner,
         asr_runner=asr_runner,
         ffmpeg_bin=ffmpeg_bin,
+        grammar=grammar,
     )
     verified = verify_dialogue_transcript(transcript, checks, expectations)
     return {
         "status": verified["status"],
         "provider": "external-asr",
         "command": list(asr["command"]),
+        "grammar": grammar,
         "text": verified["text"],
         "duration_seconds": verified["duration_seconds"],
         "checks": verified["checks"],
