@@ -200,3 +200,15 @@ epics:
       - e14s01
       - e14s02
       - e14s03
+  - id: e15
+    title: Audio dialogue containment and assembly hygiene
+    file: epics/e15-audio-hygiene/epic.yaml
+    capsule_dir: epics/e15-audio-hygiene
+    wsjf: 7.5
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 7
+      risk_reduction: 9
+      job_size: 3
+    stories:
+      - e15s01

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import wave
 
 import pytest
 
@@ -116,6 +117,62 @@ def test_native_audio_only_mux_copies_audio_without_mix(tmp_path):
     assert "[0:a]" in filter_complex
     assert "amix=" not in filter_complex
     assert manifest["native_audio"]["included"] is True
+
+
+def test_dialogue_containment_and_timing_recorded_in_manifest(tmp_path):
+    movie, plan, _brief = make_movie(
+        tmp_path, title_cards=True, dialogue=True, music_enabled=False, dialogue_tracks=True
+    )
+    dialogue_shot = dialogue_shot_id(plan)
+    ff = FakeFfmpeg()
+    manifest = assemble_movie(movie, run_ffmpeg=ff, probe_fn=passthrough_probe)
+    checks = manifest["dialogue_checks"]
+    assert len(checks) == 1
+    check = checks[0]
+    assert check["shot"] == dialogue_shot
+    assert check["file"] == f"shots/{dialogue_shot}/dialogue.wav"
+    assert check["offset_seconds"] == pytest.approx(24.5)
+    assert check["duration_seconds"] == pytest.approx(7.0)
+    assert check["end_seconds"] == pytest.approx(31.5)
+    assert check["contained"] is True
+    source = [s for s in manifest["audio_sources"] if s["kind"] == "dialogue"][0]
+    assert source["duration_seconds"] == pytest.approx(7.0)
+    assert source["end_seconds"] == pytest.approx(31.5)
+    assert source["contained"] is True
+
+
+def test_dialogue_extending_past_shot_timeline_fails_closed(tmp_path):
+    movie, plan, _brief = make_movie(
+        tmp_path, dialogue=True, music_enabled=False, dialogue_tracks=True
+    )
+    dialogue_shot = dialogue_shot_id(plan)
+    path = movie / "shots" / dialogue_shot / "dialogue.wav"
+    rate = 16000
+    frames = int(round((7.0 + 0.5) * rate))
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(b"\x00\x00" * frames)
+    with pytest.raises(AssembleError) as exc:
+        assemble_movie(movie, run_ffmpeg=FakeFfmpeg(), probe_fn=passthrough_probe)
+    message = str(exc.value)
+    assert dialogue_shot in message
+    assert "extends beyond timeline" in message
+    assert exc.value.expected == pytest.approx(7.0)
+    assert exc.value.actual == pytest.approx(7.5)
+    assert not (movie / "final" / "tiny-robot-mars.mp4").exists()
+
+
+def test_corrupt_dialogue_wav_fails_closed(tmp_path):
+    movie, _plan, _brief = make_movie(
+        tmp_path, dialogue=True, music_enabled=False, dialogue_tracks=True
+    )
+    dialogue_shot = dialogue_shot_id(_plan)
+    (movie / "shots" / dialogue_shot / "dialogue.wav").write_bytes(b"not-a-wav")
+    with pytest.raises(AssembleError) as exc:
+        assemble_movie(movie, run_ffmpeg=FakeFfmpeg(), probe_fn=passthrough_probe)
+    assert "dialogue WAV is invalid" in str(exc.value)
 
 
 def test_missing_dialogue_track_fails_naming_file(tmp_path):

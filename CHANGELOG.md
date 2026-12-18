@@ -5,6 +5,10 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Dialogue containment audit (e15): assembly reads `shots/<id>/dialogue.wav` with stdlib `wave`,
+  rejects missing/empty/corrupt dialogue or a stem extending past its shot timeline
+  (0.001 s tolerance), and records `dialogue_checks` plus dialogue timing fields in the final
+  manifest while keeping native clip audio included.
 - Semantic shot acceptance (e14): optional `story.shot_contracts` keyed by shot id attach
   validated scene contracts (`characters`, `start_state`, `required_events`, `end_state`,
   `forbidden`) to plan shots. Shots with contracts use two-pass contract QA

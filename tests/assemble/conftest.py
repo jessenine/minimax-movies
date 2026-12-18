@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import wave
 from pathlib import Path
 
 from minimax_movies.brief import load_brief, write_brief
@@ -77,7 +78,14 @@ def make_movie(
             if shot["audio"]["dialogue"]:
                 shot_dir = movie / "shots" / shot["id"]
                 shot_dir.mkdir(parents=True, exist_ok=True)
-                (shot_dir / "dialogue.wav").write_bytes(b"fake-dialogue-wav")
+                duration = float(shot["duration_seconds"])
+                rate = 16000
+                frames = int(round(duration * rate))
+                with wave.open(str(shot_dir / "dialogue.wav"), "wb") as wav:
+                    wav.setnchannels(1)
+                    wav.setsampwidth(2)
+                    wav.setframerate(rate)
+                    wav.writeframes(b"\x00\x00" * frames)
     return movie, plan, brief
 
 

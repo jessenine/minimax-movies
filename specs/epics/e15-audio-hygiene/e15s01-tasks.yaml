@@ -1,0 +1,12 @@
+story: e15s01
+story_id: e15s01
+epic: e15
+title: Dialogue containment timing audit and manifest provenance
+status: passing
+spec: e15s01-dialogue-containment.md
+tasks:
+  - id: t01
+    title: Wave duration validation, overrun fail-closed and dialogue timing manifest fields
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/assemble/test_audio_mux.py

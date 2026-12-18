@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import subprocess
+import wave
 from pathlib import Path
 from typing import Any, Callable
 
@@ -22,6 +23,26 @@ from minimax_movies.errors import AssembleError
 
 FADE_SECONDS = 0.5
 DURATION_TOLERANCE_SECONDS = 0.5
+DIALOGUE_DURATION_TOLERANCE_SECONDS = 0.001
+
+
+def _wav_duration_seconds(path: Path) -> float:
+    """Read a PCM WAV dialogue stem duration using stdlib wave; fail closed on bad files."""
+    try:
+        with wave.open(str(path), "rb") as wav:
+            rate = wav.getframerate()
+            frames = wav.getnframes()
+            if rate <= 0:
+                raise ValueError("invalid sample rate")
+            duration = frames / float(rate)
+            if duration <= 0:
+                raise ValueError("zero-duration audio")
+            return duration
+    except (wave.Error, OSError, EOFError, ValueError) as exc:
+        raise AssembleError(
+            f"dialogue WAV is invalid or unreadable: {path.name} ({exc})",
+            file=path.name,
+        ) from exc
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -539,6 +560,7 @@ def assemble_movie(
             )
         audio_sources.append({"kind": "music", "file": music_rel})
     offset = title_card_offset
+    dialogue_checks: list[dict[str, Any]] = []
     for shot, _clip in included:
         shot_id = str(shot["id"])
         duration = float(shot.get("duration_seconds") or 0.0)
@@ -551,12 +573,36 @@ def assemble_movie(
                     shot=shot_id,
                     file=dialogue_rel,
                 )
+            dialogue_duration = _wav_duration_seconds(dialogue_path)
+            if dialogue_duration > duration + DIALOGUE_DURATION_TOLERANCE_SECONDS:
+                raise AssembleError(
+                    f"dialogue for shot {shot_id} extends beyond timeline: "
+                    f"dialogue {dialogue_duration:.3f}s > shot {duration:.3f}s",
+                    shot=shot_id,
+                    file=dialogue_rel,
+                    expected=duration,
+                    actual=dialogue_duration,
+                )
+            end_seconds = offset + dialogue_duration
+            check = {
+                "shot": shot_id,
+                "file": dialogue_rel,
+                "offset_seconds": round(offset, 3),
+                "duration_seconds": round(dialogue_duration, 3),
+                "end_seconds": round(end_seconds, 3),
+                "shot_duration_seconds": round(duration, 3),
+                "contained": True,
+            }
+            dialogue_checks.append(check)
             audio_sources.append(
                 {
                     "kind": "dialogue",
                     "shot": shot_id,
                     "file": dialogue_rel,
                     "offset_seconds": round(offset, 3),
+                    "duration_seconds": round(dialogue_duration, 3),
+                    "end_seconds": round(end_seconds, 3),
+                    "contained": True,
                 }
             )
         offset += duration
@@ -642,6 +688,7 @@ def assemble_movie(
         "card_duration_seconds": round(card_duration_total, 3),
         "audio_required": audio_required,
         "audio_sources": audio_sources,
+        "dialogue_checks": dialogue_checks,
         "native_audio": {
             "included": True,
             "source": "final/work/video_only.mp4",

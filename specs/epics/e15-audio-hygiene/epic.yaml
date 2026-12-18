@@ -1,0 +1,26 @@
+epic: e15
+title: Audio dialogue containment and assembly hygiene
+status: done
+release: "unreleased"
+wsjf: 7.5
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 7
+  risk_reduction: 9
+  job_size: 3
+goal: >
+  Keep native clip audio as the default for now, but make assembly fail closed when a dialogue
+  stem is missing, corrupt or extends beyond its shot timeline, and record exact dialogue timing
+  and containment provenance alongside native-audio provenance in the final manifest.
+stories:
+  - id: e15s01
+    title: Dialogue containment timing audit and manifest provenance
+    status: done
+    spec: e15s01-dialogue-containment.md
+    tasks: e15s01-tasks.yaml
+    verify: "python -m pytest tests/assemble/test_audio_mux.py"
+acceptance:
+  - dialogue WAV files are duration-checked with stdlib wave and invalid/corrupt files fail closed
+  - dialogue duration may not exceed its shot duration beyond tolerance; overrun fails with shot/file/expected/actual
+  - manifest records dialogue_checks and dialogue audio_sources timing (offset, duration, end, contained) while native audio remains included
+  - full pytest and all planning gates pass
