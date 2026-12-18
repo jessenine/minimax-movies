@@ -17,8 +17,9 @@ and native audio, benchmark harness, MCP server, viewer) has a named release.
 4. `specs/execution-status.yaml`, `specs/planning-status.yaml`, `specs/state.yaml` and
    `specs/release-plan.yaml` record release 0.2.0 with e11 stories done and agree under G-12.
 5. An annotated tag `v0.2.0` points at the release commit.
-6. LICENSE selection and publishing the repo to a remote are deliberately not performed here:
-   they depend on an owner decision (license choice, remote/visibility) and remain blocked.
+6. LICENSE is MIT (SPDX `MIT`, `LICENSE` at repo root with copyright Jesse Nine); the repo is
+   published publicly at https://github.com/jessenine/minimax-movies with `main` and tags
+   `v0.1.0` and `v0.2.0` pushed.
 
 ## Verification Script
 

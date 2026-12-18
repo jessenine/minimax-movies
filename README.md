@@ -91,3 +91,7 @@ bash scripts/lib/plan-consistency-check.sh specs/epics/e01-movie-interview
 
 Use the bigpowers skills (`build-epic`, `develop-tdd`, `verify-work`, `release-branch`) for each
 epic. `AGENTS.md` is the agent-facing contract.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE). Repository: https://github.com/jessenine/minimax-movies

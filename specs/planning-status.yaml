@@ -33,10 +33,9 @@ checklist:
   define-success:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
-blocked_by: ["owner: LICENSE choice", "owner: publish remote and visibility"]
+blocked_by: []
 next_action: >-
-  Post-1.0 research option 2 mechanical work complete (epic e11, release 0.2.0): read-only MCP
-  stdio server (movie_status, brief_check, plan_preview, benchmark_evaluate), repo agent skill,
-  static storyboard viewer CLI, version 0.2.0, CHANGELOG/README/AGENTS updates and annotated tag
-  v0.2.0. Remaining option 2 items (LICENSE choice and remote publishing) are blocked on owner
-  decisions: license family/owner and remote destination/visibility.
+  Option 2 complete (epic e11): MIT LICENSE, public repository published at
+  https://github.com/jessenine/minimax-movies with main + tags v0.1.0/v0.2.0, MCP stdio server,
+  agent skill, storyboard viewer and 0.2.0 packaging. Next open research option is consistency +
+  scale (Ref2VA character references, transition clips, films longer than 30 s) or stop.

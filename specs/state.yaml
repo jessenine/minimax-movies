@@ -42,12 +42,12 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: option-2-license-publish
+  id: option-2-complete
   action: >-
-    Option 2 mechanical work complete (epic e11, tag v0.2.0): MCP stdio server, agent skill,
-    static storyboard viewer, version 0.2.0 packaging and annotated tag. Blocked on owner input:
-    choose LICENSE (e.g. MIT, Apache-2.0, AGPL-3.0 or proprietary/no license) and confirm the
-    publish target/visibility (GitHub repo under jessenine? public/private). Once decided: add
-    LICENSE, README license section, attach remote, publish main and tag, then record evidence.
-  command: "git rev-parse --verify v0.2.0 && python -m minimax_movies viewer movies/tiny-robot-mars"
-  pass_criterion: v0.2.0 tag resolves and the viewer HTML is generated; license and publish await owner decision
+    Option 2 complete (epic e11, published): MIT LICENSE, public GitHub repo
+    https://github.com/jessenine/minimax-movies with main and tags v0.1.0/v0.2.0, MCP stdio server,
+    agent skill (skills/minimax-movies/SKILL.md), storyboard viewer, 0.2.0 packaging and CHANGELOG.
+    Next open research option: consistency + scale (Ref2VA character references, transition clips,
+    longer films) or stop.
+  command: "gh repo view jessenine/minimax-movies --json visibility,url && git rev-parse --verify v0.2.0"
+  pass_criterion: public repo visibility with expected URL, tags resolve, all gates green

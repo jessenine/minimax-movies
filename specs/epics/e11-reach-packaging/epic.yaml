@@ -37,3 +37,4 @@ acceptance:
   - the MCP server serves initialize/tools/list/tools/call over stdio without rendering media
   - the viewer generates movies/tiny-robot-mars/viewer/index.html with escaped prompts and relative links
   - v0.2.0 is tagged annotated and CHANGELOG.md/README.md describe the released surface
+  - MIT LICENSE is present and the repo is published publicly at github.com/jessenine/minimax-movies

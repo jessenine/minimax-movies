@@ -89,8 +89,9 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
    stdio server (`python -m minimax_movies mcp`; tools `movie_status`, `brief_check`,
    `plan_preview`, `benchmark_evaluate`), repo agent skill (`skills/minimax-movies/SKILL.md`),
    static viewer (`python -m minimax_movies viewer <movie_dir>`), version 0.2.0 + CHANGELOG.
-   Still blocked on owner decisions: LICENSE choice and publishing the repo to a remote
-   (destination/visibility); LICENSE selection and remote publishing are not done yet.
+   LICENSE is MIT (copyright Jesse Nine) and the repo is published publicly at
+   https://github.com/jessenine/minimax-movies with `main` and tags `v0.1.0`/`v0.2.0`
+   (record: `specs/epics/e11-reach-packaging/PUBLISH_2026-12-17.md`).
 4. Next open research option: consistency/scale (Ref2VA refs, transition clips, longer films) or
    stop.
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable

@@ -15,3 +15,8 @@ tasks:
     status: passing
     risk: P2
     verify: git rev-parse --verify v0.2.0
+  - id: t03
+    title: MIT LICENSE and public jessenine/minimax-movies repository publish
+    status: passing
+    risk: P2
+    verify: gh repo view jessenine/minimax-movies --json visibility,url --jq '.visibility + " " + .url'
