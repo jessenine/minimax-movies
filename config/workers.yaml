@@ -159,3 +159,23 @@ vision_qa:
 video_qa:
   enabled: false
   backends: []
+
+# Local TTS dialogue stem provider. Uses macOS `say` on mac-studio over ssh/scp; the generated
+# dialogue.wav is a clean 22.05 kHz mono PCM stem mixed at the shot's offset.
+tts:
+  enabled: true
+  provider: macos-say
+  ssh_target: mac-studio
+  ssh_options: [BatchMode=yes, ConnectTimeout=15]
+  voice: Samantha
+  rate: 170
+  timeout_seconds: 90
+
+# Optional final-MP4 ASR verification. `command` runs an external transcriber (Vosk helper in
+# tools/) and must print JSON {text, words:[{word,start,end,conf}], duration_seconds}. pythonpath
+# prepends a directory for optional third-party packages; minimax_movies itself stays stdlib only.
+asr:
+  enabled: true
+  command: ["python", "tools/vosk_transcribe.py", "--model", ".cache/asr/vosk-model-small-en-us-0.15"]
+  pythonpath: ".cache/vosk_test"
+  timeout_seconds: 120

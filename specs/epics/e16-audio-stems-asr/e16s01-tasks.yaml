@@ -1,0 +1,17 @@
+story: e16s01
+story_id: e16s01
+epic: e16
+title: Local mac-studio TTS dialogue stems and muted native audio default
+status: passing
+spec: e16s01-audio-stems.md
+tasks:
+  - id: t01
+    title: Validated tts worker config and ssh/scp macos-say synthesis with cleanup
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_tts.py
+  - id: t02
+    title: TTS dialogue exposure in music and muted-native-audio assembly default with --native-audio opt-in
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_tts.py tests/assemble/test_audio_mux.py

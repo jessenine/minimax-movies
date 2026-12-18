@@ -26,8 +26,11 @@ you:  "A tiny robot waters the last garden on Mars."
    runner (`worker_policy.shot_worker`); `shoot --url` keeps legacy ComfyUI debugging. Resumable per
    shot, with QA (local DeepSeek 1214 → local Qwen4 → jix-omen vision) and bounded retries.
    Reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
-5. **Sound** — MiniMax Music 3 music bed, dialogue attached per shot.
-6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4`; ffprobe proves duration/streams.
+5. **Sound** — MiniMax Music 3 music bed; mapped dialogue is synthesized to clean per-shot WAV
+   stems with local mac-studio `say` TTS when enabled.
+6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4` (native clip audio muted by default;
+   `--native-audio` opts in); ffprobe proves duration/streams and Vosk ASR verifies each dialogue
+   line lands inside its shot window.
 
 The interview protocol the agent follows is in [`docs/INTERVIEW_PLAYBOOK.md`](docs/INTERVIEW_PLAYBOOK.md);
 the question bank is [`specs/product/INTERVIEW_QUESTION_BANK.yaml`](specs/product/INTERVIEW_QUESTION_BANK.yaml).
@@ -45,7 +48,7 @@ Epics e01–e11 are done and tagged `v0.2.0`:
   client + capability doctor, storyboard stills, H3 shots with vision QA/retries, Music 3 bed,
   ffmpeg assembly with ffprobe gate, status verb.
 - **0.2.0 (e09–e11)** — structured H3 prompt grammar, `res_multistep` 20-step default (+ optional
-  8-step turbo LoRA), native H3 clip audio mixed under the music bed, benchmark harness
+  8-step turbo LoRA), native H3 clip audio captured (muted by default in cuts from e16), benchmark harness
   (`bench specs/benchmarks/h3-mini` + `bench-rubric-v1`), read-only MCP stdio server
   (`mcp`), static storyboard viewer (`viewer movies/<slug>`), agent skill
   `skills/minimax-movies/SKILL.md`, and `CHANGELOG.md`.

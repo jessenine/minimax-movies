@@ -212,3 +212,16 @@ epics:
       job_size: 3
     stories:
       - e15s01
+  - id: e16
+    title: Clean TTS dialogue stems, muted native audio and final-MP4 ASR verification
+    file: epics/e16-audio-stems-asr/epic.yaml
+    capsule_dir: epics/e16-audio-stems-asr
+    wsjf: 8.5
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 8
+      risk_reduction: 8
+      job_size: 3
+    stories:
+      - e16s01
+      - e16s02

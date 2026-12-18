@@ -1,0 +1,17 @@
+story: e16s02
+story_id: e16s02
+epic: e16
+title: Final-MP4 ASR dialogue timing verification
+status: passing
+spec: e16s02-asr-verification.md
+tasks:
+  - id: t01
+    title: External ASR config, ffmpeg 16k decode, strict JSON parsing and Vosk helper
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_asr.py
+  - id: t02
+    title: Dialogue token timing verification in shot window and assemble fail-closed integration
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_asr.py

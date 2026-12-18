@@ -102,6 +102,7 @@ def build_parser() -> argparse.ArgumentParser:
     assemble.add_argument("movie_dir", help="movie folder with plan.yaml and finished shots/")
     assemble.add_argument("--allow-partial", action="store_true", help="build a work-in-progress cut from finished shots")
     assemble.add_argument("--no-music", action="store_true", help="assemble without music even when the brief enables it")
+    assemble.add_argument("--native-audio", action="store_true", help="opt in to mixing generated native clip audio (muted by default)")
 
     music = sub.add_parser("music", help="render the MiniMax Music 3 bed and expose dialogue tracks")
     music.add_argument("movie_dir", help="movie folder containing brief.yaml and plan.yaml")
@@ -491,9 +492,14 @@ def _shoot(args: argparse.Namespace) -> int:
 
 def _assemble(args: argparse.Namespace) -> int:
     from minimax_movies.assemble.cut import assemble_movie
+    from minimax_movies.comfy.workers import load_workers_config
 
     manifest = assemble_movie(
-        args.movie_dir, allow_partial=args.allow_partial, no_music=args.no_music
+        args.movie_dir,
+        allow_partial=args.allow_partial,
+        no_music=args.no_music,
+        native_audio=args.native_audio,
+        config=load_workers_config(),
     )
     output = Path(args.movie_dir) / manifest["output"]["file"]
     duration = float(manifest["probe"].get("duration") or 0.0)

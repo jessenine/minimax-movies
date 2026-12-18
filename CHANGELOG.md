@@ -5,6 +5,14 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Local TTS dialogue stems and ASR verification (e16): `config/workers.yaml` gains validated
+  `tts` (macOS `say` on mac-studio over ssh/scp) and `asr` (external Vosk helper over 16 kHz mono
+  PCM) sections. `run_dialogue` synthesizes a clean per-shot `dialogue.wav` when TTS is enabled,
+  recording `voice_mode: tts` and provider/voice/duration provenance. `assemble` decodes the final
+  MP4 and verifies every expected dialogue line inside its shot window; missing/late/truncated or
+  misheard lines raise `AudioError` and remove the final MP4, while manifest `asr` records status,
+  transcript, per-shot timing checks and failures. `tools/vosk_transcribe.py` is the standalone
+  Vosk JSON helper.
 - Dialogue containment audit (e15): assembly reads `shots/<id>/dialogue.wav` with stdlib `wave`,
   rejects missing/empty/corrupt dialogue or a stem extending past its shot timeline
   (0.001 s tolerance), and records `dialogue_checks` plus dialogue timing fields in the final
@@ -33,6 +41,8 @@ All notable changes to `minimax-movies`. Dates are 2026.
   dependency clip is missing. Previous-frame is rejected for reference-to-video plans.
 
 ### Changed
+- Generated native clip audio is muted by default in `assemble`; music and TTS dialogue stems
+  carry the mix. Pass `assemble --native-audio` to opt back in to mixing clip audio.
 - MiniMax H3 video shots render on mac-studio's native FastH3 runner by default;
   cruisah remains the ComfyUI primary for storyboard stills, Music 3 and explicit `shoot --url`.
 

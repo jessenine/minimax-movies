@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 import yaml
 
+from minimax_movies.audio.tts import load_tts_config, synthesize_dialogue
 from minimax_movies.brief import load_brief
 from minimax_movies.errors import AudioError
 from minimax_movies.storyboard.stills import load_sources_manifest
@@ -241,9 +242,11 @@ def run_dialogue(
     ffmpeg_run: Callable[[list[str]], tuple[int, str, str]] | None = None,
     ffprobe_bin: str = "ffprobe",
     ffmpeg_bin: str = "ffmpeg",
+    tts_fn: Callable[[str, Path], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Map dialogue to shots, expose dialogue.wav where possible and record provenance."""
     movie = Path(movie_dir)
+    tts_config = load_tts_config(config) if config is not None else None
     plan_path = movie / "plan.yaml"
     brief_path = movie / "brief.yaml"
     if not plan_path.is_file():
@@ -303,9 +306,35 @@ def run_dialogue(
         reason: str | None = None
         status = "dialogue_unavailable"
         ffmpeg_args: list[str] | None = None
+        tts_info: dict[str, Any] | None = None
+        if tts_config is not None:
+            line_texts = [
+                str(e.get("line") or "").strip()
+                for e in (expected or dialog_entries)
+                if isinstance(e, dict) and str(e.get("line") or "").strip()
+            ]
+            text = " ".join(line_texts)
+            try:
+                if tts_fn is not None:
+                    tts_info = tts_fn(text, dialogue_path)
+                else:
+                    tts_info = synthesize_dialogue(text, dialogue_path, config)
+                status = "ready"
+                file_rel = f"shots/{shot_id}/dialogue.wav"
+                voice_info = {
+                    **voice_info,
+                    "voice_mode": "tts",
+                    "voice_provider": tts_info.get("provider"),
+                    "voice_name": tts_info.get("voice"),
+                }
+            except AudioError as exc:
+                status = "dialogue_unavailable"
+                reason = str(exc)
+                tts_info = None
         if not clip_path.is_file() or clip_path.stat().st_size <= 0:
-            reason = f"clip missing or empty for shot {shot_id}: {clip_path}"
-        else:
+            if tts_config is None:
+                reason = f"clip missing or empty for shot {shot_id}: {clip_path}"
+        elif tts_config is None:
             has_audio, probe_error = _probe_has_audio(
                 clip_path, ffprobe_bin=ffprobe_bin, ffprobe_run=ffprobe_run
             )
@@ -333,6 +362,7 @@ def run_dialogue(
             "file": file_rel,
             "reason": reason,
             "ffmpeg_args": ffmpeg_args,
+            "tts": tts_info,
             **voice_info,
         }
         shot_results.append(entry)
@@ -351,6 +381,7 @@ def run_dialogue(
             "status": status,
             "file": file_rel,
             "reason": reason,
+            "tts": tts_info,
             **voice_info,
         }
         meta_path.parent.mkdir(parents=True, exist_ok=True)
@@ -358,10 +389,12 @@ def run_dialogue(
         tmp.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         tmp.replace(meta_path)
 
+    primary = getattr(config, "primary", None) if config is not None else None
     manifest = {
         "schema_version": 1,
         "movie": slug,
-        "worker": getattr(config, "primary", None).name if config is not None else None,
+        "worker": getattr(primary, "name", None), 
+        "tts_provider": (tts_config or {}).get("provider") if tts_config else None,
         "shots": shot_results,
         "narration_voice": narration_voice,
     }

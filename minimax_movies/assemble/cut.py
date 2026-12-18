@@ -19,7 +19,7 @@ from minimax_movies.assemble.title_card import (
     title_card_args,
 )
 from minimax_movies.brief import load_brief
-from minimax_movies.errors import AssembleError
+from minimax_movies.errors import AssembleError, AudioError
 
 FADE_SECONDS = 0.5
 DURATION_TOLERANCE_SECONDS = 0.5
@@ -208,8 +208,9 @@ def _audio_mux_args(
     expected_duration: float,
     *,
     ffmpeg_bin: str = "ffmpeg",
+    native_audio: bool = False,
 ) -> list[str]:
-    if not audio_sources:
+    if not audio_sources and not native_audio:
         return [
             ffmpeg_bin,
             "-y",
@@ -218,35 +219,43 @@ def _audio_mux_args(
             "error",
             "-i",
             str(video_only),
+            "-an",
             "-c",
             "copy",
             str(final_file),
         ]
     cmd = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_only)]
-    # Dialogue audio is already carried by the native clip audio stream in video_only; only
-    # non-dialogue sources (music bed, narration) are added as extra inputs.
-    external = [s for s in audio_sources if s.get("kind") != "dialogue"]
-    for source in external:
+    # Native clip audio is muted unless explicitly requested; dialogue is a separate clean
+    # stem placed at its shot offset, and music is trimmed/faded to the timeline.
+    for source in audio_sources:
         cmd.extend(["-i", str(movie / source["file"])])
     fade_start = max(0.0, expected_duration - FADE_SECONDS)
     duration_text = _format_duration_value(expected_duration)
     filters: list[str] = []
     labels: list[str] = []
-    native_chain = (
-        f"atrim=0:{duration_text},asetpts=PTS-STARTPTS,"
-        f"afade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}"
-    )
-    filters.append(f"[0:a]{native_chain}[a0]")
-    labels.append("[a0]")
-    for input_index, source in enumerate(external, start=1):
+    if native_audio:
+        native_chain = (
+            f"atrim=0:{duration_text},asetpts=PTS-STARTPTS,"
+            f"afade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}"
+        )
+        filters.append(f"[0:a]{native_chain}[a0]")
+        labels.append("[a0]")
+    for input_index, source in enumerate(audio_sources, start=1):
+        chain = f"atrim=0:{duration_text},asetpts=PTS-STARTPTS"
+        kind = source.get("kind")
+        if kind == "music":
+            chain += f",afade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}"
+        elif kind == "dialogue":
+            offset_ms = int(round(float(source.get("offset_seconds") or 0.0) * 1000))
+            chain += f",adelay={offset_ms}|{offset_ms}"
         label = f"[a{input_index}]"
-        filters.append(f"[{input_index}:a]{native_chain}{label}")
+        filters.append(f"[{input_index}:a]{chain}{label}")
         labels.append(label)
     if len(labels) == 1:
         audio_map = labels[0]
     else:
         filters.append(
-            f"{''.join(labels)}amix=inputs={len(labels)}:duration=first:dropout_transition=0[mix]"
+            f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0[mix]"
         )
         audio_map = "[mix]"
     cmd.extend(
@@ -404,10 +413,14 @@ def assemble_movie(
     *,
     allow_partial: bool = False,
     no_music: bool = False,
+    native_audio: bool = False,
     ffmpeg_bin: str = "ffmpeg",
     ffprobe_bin: str = "ffprobe",
     run_ffmpeg: Callable[[list[str]], tuple[int, str, str]] | None = None,
     probe_fn: Callable[[Path, float, bool], dict] | None = None,
+    config: Any | None = None,
+    asr_runner: Callable[[list[str], float], Any] | None = None,
+    asr_decode_runner: Callable[[list[str], float], Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble shots in plan order into final/<slug>.mp4 with cards, audio, subtitles, manifest."""
     movie = Path(movie_dir)
@@ -609,7 +622,7 @@ def assemble_movie(
 
     # sort audio sources so music comes first, dialogue in shot order, regardless of check order
     audio_sources.sort(key=lambda s: 0 if s["kind"] == "music" else 1)
-    audio_required = bool(audio_sources)
+    audio_required = bool(audio_sources) or bool(native_audio)
     expected_duration = round(
         sum(float(s.get("duration_seconds") or 0.0) for s, _clip in included)
         + card_duration_total,
@@ -623,6 +636,7 @@ def assemble_movie(
         movie,
         expected_duration,
         ffmpeg_bin=ffmpeg_bin,
+        native_audio=native_audio,
     )
     run_step("audio_mux", mux_args)
     if not final_file.is_file() or final_file.stat().st_size <= 0:
@@ -656,6 +670,7 @@ def assemble_movie(
             "cues": len(cues),
         }
 
+    asr_info: dict[str, Any] | None = None
     try:
         if probe_fn is not None:
             probe_stats = probe_fn(final_file, expected_duration, audio_required)
@@ -666,7 +681,20 @@ def assemble_movie(
                 audio_required,
                 ffprobe_bin=ffprobe_bin,
             )
-    except AssembleError:
+        if config is not None and dialogue_checks:
+            from minimax_movies.audio.asr import load_asr_config, verify_final_dialogue
+
+            if load_asr_config(config) is not None:
+                asr_info = verify_final_dialogue(
+                    final_file,
+                    [shot for shot, _clip in included],
+                    dialogue_checks,
+                    config,
+                    decode_runner=asr_decode_runner,
+                    asr_runner=asr_runner,
+                    ffmpeg_bin=ffmpeg_bin,
+                )
+    except (AssembleError, AudioError):
         if final_file.is_file():
             final_file.unlink()
         if subtitles_info is not None:
@@ -689,9 +717,11 @@ def assemble_movie(
         "audio_required": audio_required,
         "audio_sources": audio_sources,
         "dialogue_checks": dialogue_checks,
+        "asr": asr_info,
         "native_audio": {
-            "included": True,
+            "included": bool(native_audio),
             "source": "final/work/video_only.mp4",
+            "muted_by_default": not bool(native_audio),
         },
         "no_music": bool(no_music),
         "ffmpeg_args": ffmpeg_args,

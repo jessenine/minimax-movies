@@ -46,6 +46,27 @@ remote job cleanup). `worker_policy.primary: cruisah` remains the ComfyUI worker
 stills, Music 3 and explicit `shoot --url` debugging. `shoot --url` forces the legacy ComfyUI
 path; Ref2VA/reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
 
+## Dialogue TTS and ASR verification
+
+`config/workers.yaml` enables local macOS `say` TTS on mac-studio (`voice: Samantha`, `rate: 170`)
+and final-MP4 Vosk ASR. `python -m minimax_movies music <movie>` synthesizes each mapped shot's
+dialogue stem (`shots/<id>/dialogue.wav`) over ssh/scp; `assemble` mutes generated native clip
+audio by default and mixes music + dialogue stems, verifying the final cut with Vosk.
+
+The ASR helper dependencies and model live in gitignored `.cache/`:
+
+```bash
+# Python deps (vosk, srt, requests, ...) into a directory prepended to PYTHONPATH
+python -m pip install --target .cache/vosk_test vosk
+# Model: vosk-model-small-en-us-0.15 unpacked under .cache/asr/
+#   https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+python -m minimax_movies assemble movies/<slug>              # verifies dialogue timing via ASR
+python -m minimax_movies assemble movies/<slug> --native-audio  # explicit native clip audio opt-in
+```
+
+If the model or deps are missing, assembly fails closed with an `AudioError`; fix the cache or
+disable the `asr` section (`enabled: false`) only when ASR is not wanted.
+
 ## Gates before merging
 
 ```bash

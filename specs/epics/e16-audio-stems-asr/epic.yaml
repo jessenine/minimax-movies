@@ -1,0 +1,37 @@
+epic: e16
+title: Clean TTS dialogue stems, muted native audio and final-MP4 ASR verification
+status: done
+release: "unreleased"
+wsjf: 8.5
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 8
+  risk_reduction: 8
+  job_size: 3
+goal: >
+  Replace generated-clip dialogue with a clean local TTS dialogue stem on mac-studio, mute
+  generated native clip audio by default with an explicit opt-in flag, and verify the final
+  assembled MP4 with an external ASR transcriber so late, truncated or missing dialogue fails
+  closed before delivery.
+stories:
+  - id: e16s01
+    title: Local mac-studio TTS dialogue stems and muted native audio default
+    status: done
+    spec: e16s01-audio-stems.md
+    tasks: e16s01-tasks.yaml
+    verify: "python -m pytest tests/audio/test_tts.py tests/assemble/test_audio_mux.py"
+  - id: e16s02
+    title: Final-MP4 ASR dialogue timing verification
+    status: done
+    spec: e16s02-asr-verification.md
+    tasks: e16s02-tasks.yaml
+    verify: "python -m pytest tests/audio/test_asr.py"
+acceptance:
+  - dialogue stems are synthesized locally with macOS say on mac-studio over ssh/scp, validated as non-empty WAVs, and remote temp files are always removed
+  - music exposes TTS dialogue stems when tts is enabled and records voice mode/provider/duration provenance
+  - assembly mutes generated native clip audio by default; `assemble --native-audio` opts in to mixing it
+  - assembly decodes the final MP4 to mono 16 kHz PCM, runs the configured external ASR command and requires every expected dialogue line inside its shot window before the shot ends
+  - ASR parse/command/timing failures raise AudioError and leave no final MP4 behind
+  - manifest records ASR status, transcript, per-shot words/timing and failures when present
+  - live mac-studio `say` synthesis and the Vosk helper transcribe a real dialogue stem; real final-MP4 decode + ASR is exercised
+  - full pytest and all planning gates pass
