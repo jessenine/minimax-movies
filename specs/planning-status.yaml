@@ -1,5 +1,5 @@
 project: minimax-movies
-release: 0.1.0
+release: 0.2.0
 phase: plan
 updated: 2026-12-16
 checklist:
@@ -23,23 +23,20 @@ checklist:
     evidence: specs/product/VISION_LATEST.yaml + docs/INTERVIEW_PLAYBOOK.md + docs/MOVIE_LOOP.md
   plan-release:
     status: done
-    evidence: specs/release-plan.yaml (10 epics, WSJF scored 9.0..4.0, release gate listed)
+    evidence: specs/release-plan.yaml (11 epics, WSJF scored 9.0..4.0, release gate listed)
   slice-tasks:
     status: done
-    evidence: 16 stories across specs/epics/e01..e10 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio, e10 benchmark harness)
+    evidence: 19 stories across specs/epics/e01..e11 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio, e10 benchmark harness, e11 MCP/viewer/0.2.0 packaging)
   plan-work:
     status: done
     evidence: every story has a countable spec and a -tasks.yaml with runnable fail-closed verify commands
   define-success:
     status: done
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
-blocked_by: []
+blocked_by: ["owner: LICENSE choice", "owner: publish remote and visibility"]
 next_action: >-
-  Post-1.0 research option 3 complete (epic e10): miniature benchmark harness with suite loader,
-  deterministic brief/plan gates, artifact evaluation (ffprobe resolution/fps/duration gate, audio
-  stream gate, takes/retries from shot.json, final QA verdict) and graded VLM rubric
-  (bench-rubric-v1, five 0..4 dimensions, strict JSON, backend fallback) writing report.json and
-  report.md. Shipped h3-mini suite: 6 valid briefs across genres, 24 planned shots. Live run on
-  movies/tiny-robot-mars rendered shots: 4/4 QA pass, 2 retries, 4/4 gates, rubric mean 16.75/20
-  (83.8%); remaining 5 briefs planned-only. CLI: python -m minimax_movies bench <suite>.
-  Remaining research options 2, 4, 5 (consistency/scale, reach/packaging, stop) await a decision.
+  Post-1.0 research option 2 mechanical work complete (epic e11, release 0.2.0): read-only MCP
+  stdio server (movie_status, brief_check, plan_preview, benchmark_evaluate), repo agent skill,
+  static storyboard viewer CLI, version 0.2.0, CHANGELOG/README/AGENTS updates and annotated tag
+  v0.2.0. Remaining option 2 items (LICENSE choice and remote publishing) are blocked on owner
+  decisions: license family/owner and remote destination/visibility.

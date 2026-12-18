@@ -1,5 +1,5 @@
 project: minimax-movies
-release: 0.1.0
+release: 0.2.0
 active_flow: develop_tdd
 phase: build
 updated: 2026-12-17
@@ -42,15 +42,12 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: post-1.0-next-option
+  id: option-2-license-publish
   action: >-
-    Research option 3 complete (epic e10): benchmark harness module minimax_movies/bench
-    (rubric.py, runner.py), CLI verb bench, suite specs/benchmarks/h3-mini with 6 briefs (24 planned
-    shots, all deterministic). Live run on movies/tiny-robot-mars: 4/4 rendered shots QA passed,
-    2 retries, 4/4 probe+stream gates, rubric mean 16.75/20 (83.8%) from local-deepseek-1214;
-    remaining 5 briefs planned-only. Reports in .cache/bench/h3-mini-live; evidence copied to
-    specs/epics/e10-benchmark-harness/BENCH_RUN_2026-12-17.md. Vision reasoning-lane max_tokens
-    raised to 4096 to avoid empty-content cutoffs during rubric scoring. Remaining research
-    options 2, 4, 5 await owner prioritisation.
-  command: "python -m pytest -q && python -m minimax_movies bench specs/benchmarks/h3-mini --no-rubric --out .cache/bench/h3-mini-ci"
-  pass_criterion: full suite green and offline bench reports 6/6 briefs planned with 24 planned shots
+    Option 2 mechanical work complete (epic e11, tag v0.2.0): MCP stdio server, agent skill,
+    static storyboard viewer, version 0.2.0 packaging and annotated tag. Blocked on owner input:
+    choose LICENSE (e.g. MIT, Apache-2.0, AGPL-3.0 or proprietary/no license) and confirm the
+    publish target/visibility (GitHub repo under jessenine? public/private). Once decided: add
+    LICENSE, README license section, attach remote, publish main and tag, then record evidence.
+  command: "git rev-parse --verify v0.2.0 && python -m minimax_movies viewer movies/tiny-robot-mars"
+  pass_criterion: v0.2.0 tag resolves and the viewer HTML is generated; license and publish await owner decision

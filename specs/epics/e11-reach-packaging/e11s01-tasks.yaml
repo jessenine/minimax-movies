@@ -1,0 +1,17 @@
+story: e11s01
+story_id: e11s01
+epic: e11
+title: Read-only MCP stdio server and agent skill
+status: passing
+spec: e11s01-mcp-surface.md
+tasks:
+  - id: t01
+    title: JSON-RPC stdio MCP server with status/brief/plan/benchmark tools and CLI mcp verb
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/mcp
+  - id: t02
+    title: Agent skill documenting the movie loop, MCP tools and pitfalls
+    status: passing
+    risk: P2
+    verify: python -m pytest tests/mcp/test_server.py

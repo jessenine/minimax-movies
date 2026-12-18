@@ -99,6 +99,8 @@ All commands run from the repo root. `python` on this box is 3.14; `ffmpeg`/`ffp
 | Assemble cut | `python -m minimax_movies assemble movies/<slug>` |
 | Status | `python -m minimax_movies status movies/<slug>` |
 | Benchmark suite | `python -m minimax_movies bench specs/benchmarks/h3-mini [--no-rubric]` |
+| Storyboard viewer | `python -m minimax_movies viewer movies/<slug>` |
+| MCP stdio server | `python -m minimax_movies mcp` (tools: movie_status, brief_check, plan_preview, benchmark_evaluate) |
 | Tests | `python -m pytest` |
 | Spec YAML gate | `bash scripts/validate-specs-yaml.sh` |
 | Status consistency gate | `bash scripts/golden-g12-status-consistency.sh` |

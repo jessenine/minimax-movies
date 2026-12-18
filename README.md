@@ -35,22 +35,31 @@ The end-to-end pipeline design is [`docs/MOVIE_LOOP.md`](docs/MOVIE_LOOP.md).
 > 1.0) — see [`specs/product/ROADMAP.md`](specs/product/ROADMAP.md). For 0.1.0 the interface is the
 > CLI + the agent interview playbook.
 
-## State: release 0.1.0 planning spine
+## State: release 0.2.0
 
-The project is scaffolded with the bigpowers planning artifacts; implementation runs epic by epic
-from `specs/release-plan.yaml`. Story status lives in `specs/execution-status.yaml`.
+Epics e01–e11 are done and tagged `v0.2.0`:
+
+- **0.1.0 (e01–e08)** — interview, brief gate, source intake, deterministic plan, ComfyUI worker
+  client + capability doctor, storyboard stills, H3 shots with vision QA/retries, Music 3 bed,
+  ffmpeg assembly with ffprobe gate, status verb.
+- **0.2.0 (e09–e11)** — structured H3 prompt grammar, `res_multistep` 20-step default (+ optional
+  8-step turbo LoRA), native H3 clip audio mixed under the music bed, benchmark harness
+  (`bench specs/benchmarks/h3-mini` + `bench-rubric-v1`), read-only MCP stdio server
+  (`mcp`), static storyboard viewer (`viewer movies/<slug>`), agent skill
+  `skills/minimax-movies/SKILL.md`, and `CHANGELOG.md`.
 
 ```
 specs/product/       vision, scope, interview question bank
 specs/tech-architecture/   stack + planned modules (measured worker facts)
-specs/adr/           8 architecture decisions (workers, engine, stack, interview contract, sources)
-specs/epics/         e01..e07 capsules: epic.yaml + story spec + tasks with verify commands
-specs/release-plan.yaml   WSJF-ordered 0.1.0 plan (+ after_1_0 web UI note)
-specs/product/ROADMAP.md  post-1.0 scope (web studio UI)
+specs/adr/           architecture decisions (workers, engine, stack, interview contract, sources)
+specs/epics/         e01..e11 capsules: epic.yaml + story spec + tasks with verify commands
+specs/benchmarks/    h3-mini benchmark suite (6 briefs, 24 planned shots)
+specs/release-plan.yaml   WSJF-ordered plan
 config/workers.yaml  cruisah (primary), jix-omen (overflow + vision QA)
 docs/                interview playbook, movie loop, dev/testing guides, runbook
 examples/briefs/     a filled example brief
-minimax_movies/  package root (built by the epics)
+skills/              agent-facing minimax-movies skill
+minimax_movies/      package root (CLI, stages, bench, mcp, viewer)
 ```
 
 ## Gates (must pass)
@@ -65,7 +74,17 @@ python -m pytest
 ## Working the project
 
 ```bash
-# next story in WSJF order
+# inspect a movie workspace
+python -m minimax_movies status movies/tiny-robot-mars
+python -m minimax_movies viewer movies/tiny-robot-mars
+
+# benchmark
+python -m minimax_movies bench specs/benchmarks/h3-mini --no-rubric
+
+# agent integration (read-only MCP JSON-RPC on stdio)
+python -m minimax_movies mcp
+
+# gates
 python -m pytest
 bash scripts/lib/plan-consistency-check.sh specs/epics/e01-movie-interview
 ```

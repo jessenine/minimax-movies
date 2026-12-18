@@ -1,0 +1,39 @@
+epic: e11
+title: Agent surface, storyboard viewer and 0.2.0 packaging
+status: done
+release: "0.2.0"
+wsjf: 5.0
+wsjf_breakdown:
+  business_value: 8
+  time_criticality: 5
+  risk_reduction: 3
+  job_size: 3
+goal: >
+  Make the pipeline usable by other agents and usable for review: a read-only MCP stdio server
+  with safe planning/status tools, an agent skill, a minimal static storyboard viewer, and the
+  packaging docs/version bump/tag for a clean 0.2.0 release.
+stories:
+  - id: e11s01
+    title: Read-only MCP stdio server and agent skill
+    status: done
+    spec: e11s01-mcp-surface.md
+    tasks: e11s01-tasks.yaml
+    verify: "python -m pytest tests/mcp"
+  - id: e11s02
+    title: Minimal static storyboard viewer CLI
+    status: done
+    spec: e11s02-viewer.md
+    tasks: e11s02-tasks.yaml
+    verify: "python -m pytest tests/viewer"
+  - id: e11s03
+    title: 0.2.0 release packaging and tag
+    status: done
+    spec: e11s03-release-packaging.md
+    tasks: e11s03-tasks.yaml
+    verify: "git rev-parse --verify v0.2.0"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - the MCP server serves initialize/tools/list/tools/call over stdio without rendering media
+  - the viewer generates movies/tiny-robot-mars/viewer/index.html with escaped prompts and relative links
+  - v0.2.0 is tagged annotated and CHANGELOG.md/README.md describe the released surface

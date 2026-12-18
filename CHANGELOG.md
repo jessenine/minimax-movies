@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to `minimax-movies`. Dates are 2026.
+
+## 0.2.0 — 2026-12-17
+
+### Added
+- **Structured H3 prompt grammar** (`minimax_movies/shoot/h3_prompt.py`): I2V instruction line,
+  `integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music: N/A`.
+- **Official sampler settings**: `res_multistep` with 20 steps default; optional 8-step turbo LoRA
+  probed from worker capability (`h3_turbo_mode`); job timeout raised to 5400 s for 20-step renders.
+- **Native H3 clip audio** mixed into the final cut under the Music 3 bed (`native_audio` recorded
+  in the final manifest); title/credits cards carry silent stereo AAC.
+- **Benchmark harness** (`minimax_movies/bench/`): `bench-rubric-v1` five-dimension graded VLM
+  rubric with strict JSON and backend fallback; suite runner with deterministic plan gates,
+  `takes`/`retries`, QA verdicts, ffprobe resolution/fps/duration gate, audio stream gate, and
+  JSON/Markdown reports. CLI: `python -m minimax_movies bench <suite>`.
+- **h3-mini benchmark suite** (`specs/benchmarks/h3-mini/`): 6 short briefs across genres
+  (24 planned shots, deterministic).
+- **Read-only MCP stdio server** (`python -m minimax_movies mcp`): tools `movie_status`,
+  `brief_check`, `plan_preview`, `benchmark_evaluate`.
+- **Static storyboard viewer** (`python -m minimax_movies viewer movies/<slug>`): self-contained
+  HTML page with storyboard stills, prompts, states, QA summaries, clip/contact links and final
+  cut video.
+- **Agent skill** (`skills/minimax-movies/SKILL.md`) and repo `CHANGELOG.md`.
+
+### Evidence
+- Live H3 sweep: 4-step fail (345.6 s), turbo 8-step fail (559.0 s), 20-step pass (1226.2 s) on a
+  4 s action shot (`specs/epics/e09-h3-quality-audio/H3_SWEEP_2026-12-17.md`).
+- End-to-end rerun at 20 steps: `movies/tiny-robot-mars` 4/4 shots QA passed (2 retries), final cut
+  31.53 s, native audio + music, ffprobe gate passed (`E2E_RERUN_2026-12-17.md`).
+- Live benchmark run: 6/6 briefs planned, 4 rendered shots scored, rubric mean 16.75/20 (83.8%)
+  (`specs/epics/e10-benchmark-harness/BENCH_RUN_2026-12-17.md`).
+
+## 0.1.0 — 2026-12-17 — "First Reel"
+
+- Interview engine and brief gate, source material intake, deterministic plan compiler,
+  ComfyUI worker client + capability doctor, storyboard stills, MiniMax H3 image-to-video shots
+  with vision QA and bounded retries, overflow worker routing, MiniMax Music 3 bed + dialogue,
+  ffmpeg assembly with ffprobe gate, and status command (epics e01–e08).
+- First complete live movie: `movies/tiny-robot-mars/final/tiny-robot-mars.mp4` (31.5 s).

@@ -1,0 +1,17 @@
+story: e11s03
+story_id: e11s03
+epic: e11
+title: 0.2.0 release packaging and tag
+status: passing
+spec: e11s03-release-packaging.md
+tasks:
+  - id: t01
+    title: Version bump to 0.2.0, CHANGELOG, README/AGENTS updates and release status records
+    status: passing
+    risk: P2
+    verify: python -m pytest tests/mcp tests/viewer tests/bench
+  - id: t02
+    title: Annotated v0.2.0 tag on the release commit
+    status: passing
+    risk: P2
+    verify: git rev-parse --verify v0.2.0

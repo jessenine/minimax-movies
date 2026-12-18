@@ -1,5 +1,5 @@
 release:
-  version: 0.1.0
+  version: 0.2.0
   codename: "First Reel"
   target_date: 2027-01-15
   theme: >
@@ -146,3 +146,17 @@ epics:
       job_size: 3
     stories:
       - e10s01
+  - id: e11
+    title: Agent surface, storyboard viewer and 0.2.0 packaging
+    file: epics/e11-reach-packaging/epic.yaml
+    capsule_dir: epics/e11-reach-packaging
+    wsjf: 5.0
+    wsjf_breakdown:
+      business_value: 8
+      time_criticality: 5
+      risk_reduction: 3
+      job_size: 3
+    stories:
+      - e11s01
+      - e11s02
+      - e11s03

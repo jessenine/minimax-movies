@@ -1,4 +1,4 @@
-release: 0.1.0
+release: 0.2.0
 updated: 2026-12-17
 active_epic: null
 active_story: null
@@ -13,6 +13,7 @@ epics:
   e08: done
   e09: done
   e10: done
+  e11: done
 stories:
   e01s01:
     status: done
@@ -78,6 +79,18 @@ stories:
     status: done
     epic: e10
     title: Benchmark suite runner and graded contact-sheet rubric
+  e11s01:
+    status: done
+    epic: e11
+    title: Read-only MCP stdio server and agent skill
+  e11s02:
+    status: done
+    epic: e11
+    title: Minimal static storyboard viewer CLI
+  e11s03:
+    status: done
+    epic: e11
+    title: 0.2.0 release packaging and tag
 development_status:
   e01s01: done
   e01s02: done
@@ -95,3 +108,6 @@ development_status:
   e09s01: done
   e09s02: done
   e10s01: done
+  e11s01: done
+  e11s02: done
+  e11s03: done

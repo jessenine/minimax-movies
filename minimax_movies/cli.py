@@ -19,6 +19,7 @@ from minimax_movies.errors import (
     ShootError,
     SourceError,
     StoryboardError,
+    ViewerError,
     WorkerError,
 )
 from minimax_movies.interview import session
@@ -104,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
     status = sub.add_parser("status", help="list every shot and its pipeline state")
     status.add_argument("movie_dir", help="movie folder containing plan.yaml")
     status.add_argument("--json", action="store_true", help="print the structured report as JSON")
+
+    viewer = sub.add_parser("viewer", help="generate a static HTML storyboard viewer for a movie workspace")
+    viewer.add_argument("movie_dir", help="movie folder containing plan.yaml")
+    viewer.add_argument("--out", default=None, help="HTML output path (default movies/<slug>/viewer/index.html)")
+
+    mcp = sub.add_parser("mcp", help="run the read-only MCP stdio server (JSON-RPC on stdin/stdout)")
 
     bench = sub.add_parser("bench", help="evaluate a benchmark suite of briefs and rendered artifacts")
     bench.add_argument("suite", help="benchmark suite folder with suite.yaml (or the suite.yaml file)")
@@ -516,6 +523,20 @@ def _status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _viewer(args: argparse.Namespace) -> int:
+    from minimax_movies.viewer.generate import build_viewer
+
+    path = build_viewer(args.movie_dir, out_path=args.out)
+    print(f"viewer: {path}")
+    return 0
+
+
+def _mcp(args: argparse.Namespace) -> int:
+    from minimax_movies.mcp.server import serve
+
+    return serve()
+
+
 def _bench(args: argparse.Namespace) -> int:
     from minimax_movies.bench.runner import (
         evaluate_suite,
@@ -571,8 +592,13 @@ def main(argv: list[str] | None = None) -> int:
             return _status(args)
         if args.command == "bench":
             return _bench(args)
+        if args.command == "viewer":
+            return _viewer(args)
+        if args.command == "mcp":
+            return _mcp(args)
     except (
         BenchError,
+        ViewerError,
         BriefError,
         QuestionBankError,
         SourceError,

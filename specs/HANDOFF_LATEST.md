@@ -85,9 +85,14 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
    other 5 briefs planned-only. Evidence:
    `specs/epics/e10-benchmark-harness/BENCH_RUN_2026-12-17.md`. Vision reasoning-lane max_tokens
    raised to 4096 to avoid empty-content cutoffs.
-3. Remaining research options await a decision: cross-shot consistency/scale (Ref2VA refs,
-   transition clips, longer films), reach/packaging (LICENSE, publish, MCP/agent skill, viewer),
-   or stop.
+3. Post-1.0 research option 2 mechanical work is done (epic e11, tag `v0.2.0`): read-only MCP
+   stdio server (`python -m minimax_movies mcp`; tools `movie_status`, `brief_check`,
+   `plan_preview`, `benchmark_evaluate`), repo agent skill (`skills/minimax-movies/SKILL.md`),
+   static viewer (`python -m minimax_movies viewer <movie_dir>`), version 0.2.0 + CHANGELOG.
+   Still blocked on owner decisions: LICENSE choice and publishing the repo to a remote
+   (destination/visibility); LICENSE selection and remote publishing are not done yet.
+4. Next open research option: consistency/scale (Ref2VA refs, transition clips, longer films) or
+   stop.
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
    - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
    - storyboard: 4 stills + contact sheet

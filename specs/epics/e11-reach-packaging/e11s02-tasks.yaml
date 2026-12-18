@@ -1,0 +1,17 @@
+story: e11s02
+story_id: e11s02
+epic: e11
+title: Minimal static storyboard viewer CLI
+status: passing
+spec: e11s02-viewer.md
+tasks:
+  - id: t01
+    title: Static HTML viewer generator from plan and status with escaping and relative links
+    status: passing
+    risk: P2
+    verify: python -m pytest tests/viewer
+  - id: t02
+    title: CLI viewer verb and real-workspace smoke
+    status: passing
+    risk: P2
+    verify: python -m minimax_movies viewer movies/tiny-robot-mars

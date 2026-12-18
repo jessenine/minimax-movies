@@ -7,6 +7,11 @@ class BenchError(Exception):
     """A benchmark suite is missing, malformed, or could not be evaluated."""
 
 
+class ViewerError(Exception):
+    """The static storyboard viewer could not be generated from a workspace."""
+
+
+
 class SourceError(Exception):
     """A user-supplied source could not be resolved (missing file, bad link, unsupported type)."""
 

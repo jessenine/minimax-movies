@@ -1,6 +1,6 @@
 [project]
 name = "minimax-movies"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn a described movie into a confirmed brief, a shot plan, and finished MiniMax H3 clips rendered on ComfyUI"
 requires-python = ">=3.11"
 dependencies = ["PyYAML>=6.0"]
