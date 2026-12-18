@@ -23,10 +23,10 @@ checklist:
     evidence: specs/product/VISION_LATEST.yaml + docs/INTERVIEW_PLAYBOOK.md + docs/MOVIE_LOOP.md
   plan-release:
     status: done
-    evidence: specs/release-plan.yaml (9 epics, WSJF scored 9.0..4.0, release gate listed)
+    evidence: specs/release-plan.yaml (10 epics, WSJF scored 9.0..4.0, release gate listed)
   slice-tasks:
     status: done
-    evidence: 15 stories across specs/epics/e01..e09 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio)
+    evidence: 16 stories across specs/epics/e01..e10 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio, e10 benchmark harness)
   plan-work:
     status: done
     evidence: every story has a countable spec and a -tasks.yaml with runnable fail-closed verify commands
@@ -35,9 +35,11 @@ checklist:
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
 next_action: >-
-  Post-1.0 research option 1 complete (epic e09): structured H3 prompts, official sampler defaults
-  (res_multistep, 20 steps), optional 8-step turbo LoRA and native H3 clip audio in the final mix.
-  Sweep evidence adopted 20-step default (QA pass vs 4-step/turbo fails); e2e rerun rendered all 4
-  shots at 20 steps (4/4 QA pass, s02/s04 needed take 2), final cut 31.53 s with native audio +
-  music bed passes ffprobe gate. Remaining research options 2-5 (consistency/scale, reach/packaging,
-  evaluation harness, stop) await a decision.
+  Post-1.0 research option 3 complete (epic e10): miniature benchmark harness with suite loader,
+  deterministic brief/plan gates, artifact evaluation (ffprobe resolution/fps/duration gate, audio
+  stream gate, takes/retries from shot.json, final QA verdict) and graded VLM rubric
+  (bench-rubric-v1, five 0..4 dimensions, strict JSON, backend fallback) writing report.json and
+  report.md. Shipped h3-mini suite: 6 valid briefs across genres, 24 planned shots. Live run on
+  movies/tiny-robot-mars rendered shots: 4/4 QA pass, 2 retries, 4/4 gates, rubric mean 16.75/20
+  (83.8%); remaining 5 briefs planned-only. CLI: python -m minimax_movies bench <suite>.
+  Remaining research options 2, 4, 5 (consistency/scale, reach/packaging, stop) await a decision.

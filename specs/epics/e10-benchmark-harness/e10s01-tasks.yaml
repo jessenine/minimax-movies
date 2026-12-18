@@ -1,0 +1,22 @@
+story: e10s01
+story_id: e10s01
+epic: e10
+title: Benchmark suite runner and graded contact-sheet rubric
+status: passing
+spec: e10s01-benchmark-suite.md
+tasks:
+  - id: t01
+    title: Graded rubric judge with strict JSON and backend fallback
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/bench/test_rubric.py
+  - id: t02
+    title: Suite loader, deterministic plan gates and artifact evaluation metrics
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/bench/test_runner.py
+  - id: t03
+    title: CLI bench verb, JSON/Markdown reports and 6-brief h3-mini suite
+    status: passing
+    risk: P2
+    verify: python -m minimax_movies bench specs/benchmarks/h3-mini --movies-root movies --out .cache/bench/h3-mini-ci --no-rubric

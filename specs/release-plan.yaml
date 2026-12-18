@@ -134,3 +134,15 @@ epics:
     stories:
       - e09s01
       - e09s02
+  - id: e10
+    title: Miniature benchmark harness for the movie pipeline
+    file: epics/e10-benchmark-harness/epic.yaml
+    capsule_dir: epics/e10-benchmark-harness
+    wsjf: 6.0
+    wsjf_breakdown:
+      business_value: 7
+      time_criticality: 5
+      risk_reduction: 8
+      job_size: 3
+    stories:
+      - e10s01

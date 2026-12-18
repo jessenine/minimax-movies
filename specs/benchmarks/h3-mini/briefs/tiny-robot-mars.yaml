@@ -1,0 +1,90 @@
+schema_version: 1
+movie:
+  slug: tiny-robot-mars
+  title: The Last Garden
+  logline: A tiny robot waters the last garden on Mars.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 30
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: gentle sci-fi fable
+  tone: warm, melancholy, hopeful
+  audience: general audience
+  beats:
+    beginning: 'A tiny garden robot named Pip wakes alone inside an abandoned Mars
+      greenhouse dome, where every plant but one dry sprout has died.
+
+      '
+    middle: 'Pip''s water tank is empty, so it rolls to the dome''s cracked condenser,
+      collects one precious drop in its trowel, and carries it back while a dust storm
+      rattles the glass.
+
+      '
+    ending: 'Pip tips the drop into the last sprout, sits down beside it, and a small
+      green leaf opens toward the thin sunlight.
+
+      '
+look:
+  style: painterly 2.5D animation, soft brush texture, warm dust haze
+  references:
+  - Studio Ghibli landscape warmth
+  - Wall-E dust palette
+  reference_files: []
+  palette: rust reds and dusty ochre, one green sprout accent
+  lighting: low golden-hour sun, long shadows
+  setting: an abandoned Mars greenhouse dome in the late 21st century
+  camera_language: locked-off frames with slow push-ins and gentle handheld drift
+characters:
+- name: Pip
+  role: protagonist
+  description: a palm-sized garden robot with one squeaky wheel
+  appearance_anchors:
+  - chipped cream-white shell
+  - single round amber eye lens
+  - squeaky red wheel
+  - small trowel hand
+  reference_files: []
+  voice: soft, curious, speaks in three-word sentences
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Pip
+    line: One more seed.
+    shot_hint: when Pip tips the drop into the last sprout
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient chamber folk
+    mood: wistful, then quietly triumphant
+    instrumental: true
+    lyrics: null
+    duration_seconds: 30
+    reference_audio: null
+  ambience: thin Martian wind, glass dome ticking as it cools
+  sfx:
+  - wheel squeak
+  - seed dropping into dry soil
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 4
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-16'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed

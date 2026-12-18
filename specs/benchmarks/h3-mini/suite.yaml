@@ -1,0 +1,18 @@
+schema_version: 1
+id: h3-mini
+title: "H3 mini benchmark - 6 short briefs across genres"
+rubric_version: bench-rubric-v1
+briefs:
+  - id: tiny-robot-mars
+    file: briefs/tiny-robot-mars.yaml
+    workspace: tiny-robot-mars
+  - id: lantern-turtle-sea
+    file: briefs/lantern-turtle-sea.yaml
+  - id: clockwork-lighthouse
+    file: briefs/clockwork-lighthouse.yaml
+  - id: paper-crane-dawn
+    file: briefs/paper-crane-dawn.yaml
+  - id: moon-cat-bakery
+    file: briefs/moon-cat-bakery.yaml
+  - id: glacier-post-office
+    file: briefs/glacier-post-office.yaml

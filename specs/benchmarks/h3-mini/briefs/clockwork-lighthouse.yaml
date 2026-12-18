@@ -1,0 +1,83 @@
+schema_version: 1
+movie:
+  slug: clockwork-lighthouse
+  title: The Clockwork Lighthouse
+  logline: A clockwork lighthouse keeper winds the lamp before a storm.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 30
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: cozy steampunk fable
+  tone: determined, warm, stormy
+  audience: general audience
+  beats:
+    beginning: A clockwork lighthouse keeper named Tock climbs the spiral stairs as
+      a black storm rolls over the harbour.
+    middle: Tock winds the great brass lamp with a silver key while wind rattles the
+      shutters and waves crash against the stone.
+    ending: The lamp beam sweeps across the dark sea, and three small fishing boats
+      turn safely toward the harbour lights.
+look:
+  style: painterly 2.5D animation, soft mechanical detail, brass and rain haze
+  references:
+  - Studio Ghibli mechanical warmth
+  - The Lighthouse storm palette
+  reference_files: []
+  palette: storm slate blues with bright brass gold and a red scarf accent
+  lighting: warm lamp glow against cold lightning-lit storm clouds
+  setting: a tall stone lighthouse above a fishing harbour during a night storm
+  camera_language: locked-off frames with slow vertical tilts and steady push-ins
+characters:
+- name: Tock
+  role: protagonist
+  description: a knee-high brass clockwork keeper with a wind-up key on its back
+  appearance_anchors:
+  - tarnished brass body with exposed gears
+  - single round white dial face
+  - small red knitted scarf
+  - silver winding key
+  reference_files: []
+  voice: gentle, precise, speaks in short measured sentences
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Tock
+    line: Almost wound.
+    shot_hint: when Tock turns the silver key in the lamp
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient chamber strings
+    mood: tense, then warmly triumphant
+    instrumental: true
+    lyrics: null
+    duration_seconds: 30
+    reference_audio: null
+  ambience: howling storm wind, rain on glass, distant horn
+  sfx:
+  - brass gears ticking
+  - silver key clicking
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 4
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-17'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed

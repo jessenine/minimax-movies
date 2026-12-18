@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 
+class BenchError(Exception):
+    """A benchmark suite is missing, malformed, or could not be evaluated."""
+
+
 class SourceError(Exception):
     """A user-supplied source could not be resolved (missing file, bad link, unsupported type)."""
 

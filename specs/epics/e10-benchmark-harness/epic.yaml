@@ -1,0 +1,26 @@
+epic: e10
+title: Miniature benchmark harness for the movie pipeline
+status: done
+release: "0.2.0"
+wsjf: 6.0
+wsjf_breakdown:
+  business_value: 7
+  time_criticality: 5
+  risk_reduction: 8
+  job_size: 3
+goal: >
+  Provide a miniature ViMax-Bench-style evaluation harness: a suite of briefs compiled through the
+  real gates, artifact evaluation of rendered shot workspaces (probe/duration/stream gates, QA and
+  retry counts), and a graded VLM rubric over shot contact sheets with JSON/Markdown reports.
+stories:
+  - id: e10s01
+    title: Benchmark suite runner and graded contact-sheet rubric
+    status: done
+    spec: e10s01-benchmark-suite.md
+    tasks: e10s01-tasks.yaml
+    verify: "python -m pytest tests/bench"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - the shipped h3-mini suite has 6 valid briefs that compile deterministically (24 planned shots)
+  - a live rubric run scores the 4 rendered shots of movies/tiny-robot-mars and writes report.json + report.md

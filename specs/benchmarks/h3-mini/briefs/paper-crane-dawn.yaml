@@ -1,0 +1,83 @@
+schema_version: 1
+movie:
+  slug: paper-crane-dawn
+  title: Paper Crane at Dawn
+  logline: A folded paper crane courier crosses a snowy village at dawn with one letter.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 30
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: quiet winter fable
+  tone: delicate, hopeful, frosty
+  audience: general audience
+  beats:
+    beginning: A folded paper crane named Oris wakes on a windowsill in a snowbound
+      village, a sealed letter tucked under one wing.
+    middle: Oris glides over snow-covered roofs, past chimney smoke and sleeping cats,
+      fighting a cold dawn breeze toward the old post office.
+    ending: Oris lands on the postmistress sill and releases the letter, which opens
+      into a bright red paper flower as the sun rises.
+look:
+  style: painterly 2.5D animation, soft paper grain texture, pale winter light
+  references:
+  - Studio Ghibli winter warmth
+  - paper cutout picture book palette
+  reference_files: []
+  palette: pale snow whites and soft morning blues, one red paper accent
+  lighting: low rose-gold dawn sun, long blue shadows on snow
+  setting: a quiet snowbound village at sunrise in midwinter
+  camera_language: locked-off frames with slow horizontal pans and gentle drift
+characters:
+- name: Oris
+  role: protagonist
+  description: a palm-sized folded white paper crane with ink-blue wing tips
+  appearance_anchors:
+  - crisp folded white paper body
+  - ink-blue feather tips
+  - tiny red wax seal tucked under one wing
+  - delicate paper beak
+  reference_files: []
+  voice: soft, airy, speaks in three-word whispers
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Oris
+    line: One last letter.
+    shot_hint: when Oris lands on the postmistress sill
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient music box folk
+    mood: gentle, then quietly glowing
+    instrumental: true
+    lyrics: null
+    duration_seconds: 30
+    reference_audio: null
+  ambience: soft winter wind, distant village bells, snow crunch
+  sfx:
+  - paper wings fluttering
+  - letter seal breaking
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 4
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-17'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed

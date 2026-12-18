@@ -11,6 +11,7 @@ from minimax_movies.brief import BriefError, brief_digest, check_brief, load_bri
 from minimax_movies.errors import (
     AssembleError,
     AudioError,
+    BenchError,
     CapabilityError,
     ClipProbeError,
     QaError,
@@ -103,6 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
     status = sub.add_parser("status", help="list every shot and its pipeline state")
     status.add_argument("movie_dir", help="movie folder containing plan.yaml")
     status.add_argument("--json", action="store_true", help="print the structured report as JSON")
+
+    bench = sub.add_parser("bench", help="evaluate a benchmark suite of briefs and rendered artifacts")
+    bench.add_argument("suite", help="benchmark suite folder with suite.yaml (or the suite.yaml file)")
+    bench.add_argument("--movies-root", default="movies", help="root holding movie workspaces")
+    bench.add_argument("--out", default=None, help="folder for report.json and report.md")
+    bench.add_argument("--no-rubric", action="store_true", help="skip the VLM rubric judge")
 
     return parser
 
@@ -509,6 +516,24 @@ def _status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _bench(args: argparse.Namespace) -> int:
+    from minimax_movies.bench.runner import (
+        evaluate_suite,
+        format_summary,
+        load_suite,
+        write_report,
+    )
+
+    suite = load_suite(args.suite)
+    report = evaluate_suite(suite, movies_root=args.movies_root, rubric=not args.no_rubric)
+    out_dir = args.out or str(Path(".cache") / "bench" / str(suite["id"]))
+    paths = write_report(report, out_dir)
+    print(format_summary(report))
+    print(f"report: {paths['json']}")
+    print(f"report: {paths['md']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -544,7 +569,10 @@ def main(argv: list[str] | None = None) -> int:
             return _music(args)
         if args.command == "status":
             return _status(args)
+        if args.command == "bench":
+            return _bench(args)
     except (
+        BenchError,
         BriefError,
         QuestionBankError,
         SourceError,

@@ -74,9 +74,20 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
    prompts): 4/4 shots QA passed (s02/s04 took 2 takes), final cut 31.53 s, native audio + music,
    ffprobe gate passed (`E2E_RERUN_2026-12-17.md`). `job_timeout_seconds` raised to 5400 s for
    20-step renders.
-2. Remaining research options await a decision: cross-shot consistency/scale (Ref2VA refs,
+2. Post-1.0 research option 3 is done (epic e10): miniature benchmark harness —
+   `minimax_movies/bench/` (`rubric.py` graded 5-dimension VLM rubric `bench-rubric-v1` with
+   strict JSON + backend fallback; `runner.py` suite loader, deterministic brief/plan gates,
+   artifact evaluation with ffprobe resolution/fps/duration gate, audio stream gate, takes/retries
+   from shot.json, QA verdict, JSON/Markdown reports). CLI:
+   `python -m minimax_movies bench specs/benchmarks/h3-mini [--movies-root movies] [--out DIR] [--no-rubric]`.
+   Shipped suite has 6 valid briefs across genres (24 deterministic planned shots). Live run on
+   `movies/tiny-robot-mars`: 4/4 QA pass, 2 retries, 4/4 gates, rubric mean 16.75/20 (83.8%);
+   other 5 briefs planned-only. Evidence:
+   `specs/epics/e10-benchmark-harness/BENCH_RUN_2026-12-17.md`. Vision reasoning-lane max_tokens
+   raised to 4096 to avoid empty-content cutoffs.
+3. Remaining research options await a decision: cross-shot consistency/scale (Ref2VA refs,
    transition clips, longer films), reach/packaging (LICENSE, publish, MCP/agent skill, viewer),
-   evaluation harness (mini-benchmark), or stop.
+   or stop.
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
    - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
    - storyboard: 4 stills + contact sheet

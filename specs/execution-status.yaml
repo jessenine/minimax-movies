@@ -12,6 +12,7 @@ epics:
   e07: done
   e08: done
   e09: done
+  e10: done
 stories:
   e01s01:
     status: done
@@ -73,6 +74,10 @@ stories:
     status: done
     epic: e09
     title: Native H3 clip audio preserved in the final cut
+  e10s01:
+    status: done
+    epic: e10
+    title: Benchmark suite runner and graded contact-sheet rubric
 development_status:
   e01s01: done
   e01s02: done
@@ -89,3 +94,4 @@ development_status:
   e08s01: done
   e09s01: done
   e09s02: done
+  e10s01: done

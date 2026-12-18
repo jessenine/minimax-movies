@@ -1,0 +1,83 @@
+schema_version: 1
+movie:
+  slug: moon-cat-bakery
+  title: The Moon Cat Bakery
+  logline: A cat baker bakes moon-shaped loaves for a sleepy village before sunrise.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 30
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: warm comedic fable
+  tone: cozy, playful, cheerful
+  audience: general audience
+  beats:
+    beginning: A round cat baker named Miso kneads dough in a tiny bakery while the
+      village outside sleeps under a full moon.
+    middle: Miso shapes each loaf into a crescent moon, slides them into the stone
+      oven, and dusts them with silver sugar as they puff golden.
+    ending: Miso sets warm moon loaves on every windowsill, and the village wakes
+      to the smell of fresh bread in the sunrise.
+look:
+  style: painterly 2.5D animation, soft gouache texture, warm bakery steam
+  references:
+  - Studio Ghibli food warmth
+  - Kiki bakery palette
+  reference_files: []
+  palette: warm honey browns and cream, silver sugar accents
+  lighting: warm oven glow against cool blue moonlight through the window
+  setting: a tiny stone bakery in a sleepy village just before sunrise
+  camera_language: locked-off frames with gentle push-ins and small playful tilts
+characters:
+- name: Miso
+  role: protagonist
+  description: a round orange tabby cat baker wearing a small white apron
+  appearance_anchors:
+  - round orange tabby coat with cream belly
+  - floppy white flour-dusted apron
+  - bright green eyes
+  - soft doughy paws
+  reference_files: []
+  voice: cheerful, warm, speaks in short playful sentences
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Miso
+    line: Almost sunrise.
+    shot_hint: when Miso sets the last warm loaf on a sill
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient acoustic folk
+    mood: cozy, then cheerfully bright
+    instrumental: true
+    lyrics: null
+    duration_seconds: 30
+    reference_audio: null
+  ambience: quiet bakery crackle, soft dawn birdsong
+  sfx:
+  - dough thumping on wood
+  - oven door creaking
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 4
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-17'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed

@@ -44,42 +44,13 @@ workspace_facts:
 next_step:
   id: post-1.0-next-option
   action: >-
-    Research option 1 complete (epic e09): structured H3 prompt grammar, official sampler defaults
-    res_multistep + 20 steps, optional 8-step turbo LoRA (probed via capability) and native H3 clip
-    audio mixed under the Music 3 bed. Live sweep: 4-step baseline fail 345.6 s, turbo 8-step fail
-    559.0 s, 20-step pass 1226.2 s on a 4 s action shot. E2E rerun of movies/tiny-robot-mars at 20
-    steps: 4/4 shots QA passed (s02 and s04 needed take 2), final cut 31.53 s with native audio +
-    music passes ffprobe gate. Remaining research options 2-5 await owner prioritisation.
-  command: "python -m pytest -q && python -m minimax_movies status movies/tiny-robot-mars"
-  pass_criterion: full suite green and status reports 4 assembled shots with the final cut present
-handoff:
-  done:
-    - project scaffold, bigpowers scripts copied, validate/spec gates wired
-    - planning spine - vision, scope, question bank (with source file/link slots), tech stack, 8 ADRs, 7 epics / 12 stories with tasks and verify commands
-    - interview playbook + movie loop docs + filled example brief + post-1.0 roadmap (web UI)
-    - e01s01 (interview engine and brief contract) DONE
-    - e01s02 (playbook guard tests) DONE - 13 passed
-    - e01s03 (source intake: ingest/drop/anchors + unresolved blocking) DONE - 29 passed
-    - e02s01 (brief-to-shot plan compiler) DONE - 27 tests, 126 total
-    - e03s01 (worker config loader, ComfyUI HTTP client, typed errors, doctor --live) DONE - 25 tests
-    - e03s02 (live capability probe + doctor --live --write) DONE
-    - e04s01 (storyboard stills) DONE - 29 tests
-    - e05s01 (shoot: H3 graph + runner + clip probe) DONE - 33 tests
-    - e05s02 (shot QA) DONE - 37 tests
-    - e06s01 (final cut) DONE - 27 tests
-    - e06s02 (audio: Music3 golden graph using snapshot music3 model filenames + capability failure when models absent, run_music writes audio/music.wav (flac->wav ffmpeg) + audio/music.json resume digest/reference audio caption/source ids, deterministic lyric chorus when instrumental false+lyrics null marked derived, dialogue mapper via shot_hint/beat order + dialogue.wav extraction or dialogue_unavailable with reason + voice sample reference/casting note) PARTIAL - 23 new tests (314 total, 4 live skipped); t04 live music smoke SKIPPED because minimax_music3 model files are absent on cruisah (Music3 nodes present); branch feat/e06s02-music-dialogue merged to main
-  next: >-
-    e06s02 t04 live music smoke PASSED after installing MiniMax Music 3 models on cruisah 2026-12-17;
-    e07s01 (vision backend validation/probes, overflow router + storyboard overflow/fallback, vision
-    chain fallthrough, live vision chain smoke) DONE. All 0.1.0 epics done; next is the full live
-    end-to-end run of the example movie.
-  blockers: none
-  drns: >-
-    research option 1 complete (e09) - structured H3 prompts, 20-step res_multistep default, turbo
-    LoRA option, native H3 audio; e2e rerun 4/4 QA passed, final 31.53 s native audio + music, gate passed
-  notes: >-
-    minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
-    __main__.py. Questions the engine cannot compute (creative derivations such as
-    title-from-logline) are reported as (derive from <rule>) for the agent to draft in the
-    playbook; computable defaults (runtime-over-shot-length, targets of other slots) are filled
-    by `interview answer --default`.
+    Research option 3 complete (epic e10): benchmark harness module minimax_movies/bench
+    (rubric.py, runner.py), CLI verb bench, suite specs/benchmarks/h3-mini with 6 briefs (24 planned
+    shots, all deterministic). Live run on movies/tiny-robot-mars: 4/4 rendered shots QA passed,
+    2 retries, 4/4 probe+stream gates, rubric mean 16.75/20 (83.8%) from local-deepseek-1214;
+    remaining 5 briefs planned-only. Reports in .cache/bench/h3-mini-live; evidence copied to
+    specs/epics/e10-benchmark-harness/BENCH_RUN_2026-12-17.md. Vision reasoning-lane max_tokens
+    raised to 4096 to avoid empty-content cutoffs during rubric scoring. Remaining research
+    options 2, 4, 5 await owner prioritisation.
+  command: "python -m pytest -q && python -m minimax_movies bench specs/benchmarks/h3-mini --no-rubric --out .cache/bench/h3-mini-ci"
+  pass_criterion: full suite green and offline bench reports 6/6 briefs planned with 24 planned shots

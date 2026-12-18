@@ -210,7 +210,7 @@ def _build_request(backend: dict, images: list[Path], prompt: str) -> tuple[str,
         }
         return f"{base_url}/api/chat", payload
 
-    max_tokens = 2000 if backend.get("reasoning_lane") else 1500
+    max_tokens = 4096 if backend.get("reasoning_lane") else 1500
     min_tokens = int(backend.get("min_max_tokens", 800))
     content: list[dict] = [{"type": "text", "text": prompt}]
     for path in selected:

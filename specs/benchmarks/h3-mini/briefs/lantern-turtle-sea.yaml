@@ -1,0 +1,83 @@
+schema_version: 1
+movie:
+  slug: lantern-turtle-sea
+  title: The Lantern Turtle
+  logline: A lantern turtle guides a lost baby seal home through a glowing coral reef.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 30
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: gentle ocean fable
+  tone: calm, luminous, tender
+  audience: general audience
+  beats:
+    beginning: A lantern turtle named Luma glides along a glowing coral reef at dusk,
+      where a lost baby seal calls from a dark trench.
+    middle: Luma lowers its warm shell lantern over the trench, and the baby seal
+      follows the light past swaying anemones and drifting jellyfish.
+    ending: They surface together beside the seal colony, and Luma dims its lantern
+      to a soft ember under the rising moon.
+look:
+  style: painterly 2.5D animation, soft watercolor texture, luminous ocean haze
+  references:
+  - Studio Ghibli ocean warmth
+  - Ponyo reef palette
+  reference_files: []
+  palette: deep teal and bioluminescent cyan, one warm amber lantern glow
+  lighting: dusk light from the surface, glowing lantern rim light
+  setting: a coral reef and dark ocean trench in a quiet tropical sea
+  camera_language: slow underwater glides and gentle push-ins
+characters:
+- name: Luma
+  role: protagonist
+  description: a palm-sized lantern turtle with a glowing amber shell
+  appearance_anchors:
+  - weathered jade shell with a glowing amber lantern core
+  - small bright green eyes
+  - soft flipper feet
+  - mossy tail
+  reference_files: []
+  voice: warm, steady, speaks in four-word sentences
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Luma
+    line: Follow my light.
+    shot_hint: when Luma lowers its lantern over the trench
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient ocean piano
+    mood: serene, then quietly hopeful
+    instrumental: true
+    lyrics: null
+    duration_seconds: 30
+    reference_audio: null
+  ambience: soft reef currents, distant whale song
+  sfx:
+  - gentle shell hum
+  - bubbles rising
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 4
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-17'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed
