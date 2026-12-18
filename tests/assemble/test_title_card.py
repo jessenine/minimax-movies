@@ -19,7 +19,7 @@ from minimax_movies.errors import AssembleError
 from tests.assemble.conftest import FakeFfmpeg, make_movie, passthrough_probe
 
 
-def test_title_card_args_use_title_palette_style_and_duration(tmp_path):
+def test_title_card_args_use_only_title_and_duration(tmp_path):
     out = tmp_path / "title_card.mp4"
     args = title_card_args(
         "The Last Garden",
@@ -35,8 +35,9 @@ def test_title_card_args_use_title_palette_style_and_duration(tmp_path):
     assert TITLE_CARD_DURATION == 1.5
     filter_arg = args[args.index("-vf") + 1]
     assert "The Last Garden" in filter_arg
-    assert "muted ochre, slate grey, deep teal" in filter_arg
-    assert "painterly 2.5D animation" in filter_arg
+    assert "muted ochre, slate grey, deep teal" not in filter_arg
+    assert "painterly 2.5D animation" not in filter_arg
+    assert filter_arg.count("drawtext=") == 1
     lavfi_source = args[args.index("-i") + 1]
     assert "1280x720" in lavfi_source and "d=1.5" in lavfi_source and "r=24" in lavfi_source
     assert "-t" in args and args[args.index("-t") + 1] == "1.5"
@@ -69,6 +70,8 @@ def test_credits_card_args_and_build(tmp_path):
     args = ff.calls[0]
     filter_arg = args[args.index("-vf") + 1]
     assert "The Last Garden" in filter_arg or "CREDITS" in filter_arg.upper()
+    assert "muted ochre" not in filter_arg
+    assert "painterly 2.5D animation" not in filter_arg
     assert "-t" in args and args[args.index("-t") + 1] == "1.5"
     direct = credits_card_args("The Last Garden", "muted ochre", "style", 1280, 720, 24, out)
     assert isinstance(direct, list) and direct[-1] == str(out)
@@ -87,8 +90,8 @@ def test_assembly_with_cards_prepends_title_and_appends_credits(tmp_path):
     title_args = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "title_card"][0]
     title_filter = title_args[title_args.index("-vf") + 1]
     assert "The Last Garden" in title_filter
-    assert brief["look"]["palette"] in title_filter
-    assert brief["look"]["style"] in title_filter
+    assert brief["look"]["palette"] not in title_filter
+    assert brief["look"]["style"] not in title_filter
 
     concat_args = [e["args"] for e in manifest["ffmpeg_args"] if e["step"] == "concat"][0]
     list_path = Path(concat_args[concat_args.index("-i") + 1])

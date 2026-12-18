@@ -1,7 +1,8 @@
 """Title and credits cards built with ffmpeg lavfi color + drawtext.
 
-Cards carry the movie title, look.palette and look.style; each card is a short mp4 clip at the
-plan resolution/fps with a recorded duration (1.5 s) so the final probe gate accounts for it.
+Cards carry only audience-facing text (title, credits marker); production prompt/look metadata
+must never leak onto a card. Each card is a short mp4 clip at the plan resolution/fps with a
+recorded duration (1.5 s) so the final probe gate accounts for it.
 """
 
 from __future__ import annotations
@@ -64,11 +65,14 @@ def _card_args(
     primary_size = max(24, int(height * 0.09))
     secondary_size = max(12, int(height * 0.03))
     filters = [
-        _drawtext(primary_text, font, primary_size, f"(h-text_h)/2-{int(height * 0.06)}"),
-        _drawtext(
-            secondary_text, font, secondary_size, f"(h-text_h)/2+{int(height * 0.06)}"
-        ),
+        _drawtext(primary_text, font, primary_size, f"(h-text_h)/2-{int(height * 0.06)}")
     ]
+    if secondary_text.strip():
+        filters.append(
+            _drawtext(
+                secondary_text, font, secondary_size, f"(h-text_h)/2+{int(height * 0.06)}"
+            )
+        )
     source = f"color=c={CARD_BACKGROUND}:s={width}x{height}:d={duration}:r={fps}"
     return [
         ffmpeg_bin,
@@ -119,9 +123,10 @@ def title_card_args(
     duration: float = TITLE_CARD_DURATION,
     ffmpeg_bin: str = "ffmpeg",
 ) -> list[str]:
+    # palette/style are accepted for call compatibility but are look metadata, not card copy.
     return _card_args(
         str(title),
-        f"{palette} - {style}",
+        "",
         width,
         height,
         fps,
@@ -143,9 +148,10 @@ def credits_card_args(
     duration: float = CREDITS_CARD_DURATION,
     ffmpeg_bin: str = "ffmpeg",
 ) -> list[str]:
+    # Credits carry audience-facing text only; never leak palette/style prompt metadata.
     return _card_args(
         "CREDITS",
-        f"{title} - {style} - {palette}",
+        str(title),
         width,
         height,
         fps,
