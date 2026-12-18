@@ -1,6 +1,6 @@
 epic: e09
 title: H3 structured prompts, sampler quality and native audio
-status: backlog
+status: done
 release: "0.2.0"
 wsjf: 7.0
 wsjf_breakdown:
@@ -15,13 +15,13 @@ goal: >
 stories:
   - id: e09s01
     title: Structured H3 prompts and configurable sampler quality settings
-    status: backlog
+    status: done
     spec: e09s01-h3-prompt-sampler.md
     tasks: e09s01-tasks.yaml
     verify: "python -m pytest tests/shoot/test_h3_prompt.py tests/shoot/test_h3_graph.py"
   - id: e09s02
     title: Native H3 clip audio preserved in the final cut
-    status: backlog
+    status: done
     spec: e09s02-native-audio.md
     tasks: e09s02-tasks.yaml
     verify: "python -m pytest tests/assemble/test_audio_mux.py tests/assemble/test_concat.py tests/assemble/test_title_card.py"

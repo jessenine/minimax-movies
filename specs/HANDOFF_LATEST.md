@@ -65,8 +65,18 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
 
 ## Next steps (priority order)
 
-1. **Release 0.1.0 checks** — all epics e01–e07 done; full live e2e run of `movies/tiny-robot-mars`
-   completed 2026-12-17:
+1. Post-1.0 research option 1 is done (epic e09): structured 3-field H3 prompt grammar, official
+   sampler defaults (`res_multistep`, 20 steps), optional 8-step turbo LoRA probed from
+   capability (`h3_turbo_mode`), and native H3 clip audio mixed into the final cut under the
+   Music 3 bed. Sweep proof: 4-step baseline QA fail (345.6 s / 4 s shot), turbo 8-step fail
+   (559.0 s), 20-step pass (1226.2 s); details in
+   `specs/epics/e09-h3-quality-audio/H3_SWEEP_2026-12-17.md`. E2E rerun (20 steps, structured
+   prompts): 4/4 shots QA passed (s02/s04 took 2 takes), final cut 31.53 s, native audio + music,
+   ffprobe gate passed (`E2E_RERUN_2026-12-17.md`). `job_timeout_seconds` raised to 5400 s for
+   20-step renders.
+2. Remaining research options await a decision: cross-shot consistency/scale (Ref2VA refs,
+   transition clips, longer films), reach/packaging (LICENSE, publish, MCP/agent skill, viewer),
+   evaluation harness (mini-benchmark), or stop.
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
    - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
    - storyboard: 4 stills + contact sheet

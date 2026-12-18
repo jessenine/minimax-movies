@@ -35,7 +35,9 @@ checklist:
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
 next_action: >-
-  0.1.0 is complete and verified: epics e01-e08 all done (e08s01 adds the `status` CLI verb:
-  python -m minimax_movies status movies/<slug> [--json]); live e2e movie
-  movies/tiny-robot-mars/final/tiny-robot-mars.mp4 probed (31.5 s, 4 shots, video+audio); all spec
-  gates green. Release 0.1.0 tagged.
+  Post-1.0 research option 1 complete (epic e09): structured H3 prompts, official sampler defaults
+  (res_multistep, 20 steps), optional 8-step turbo LoRA and native H3 clip audio in the final mix.
+  Sweep evidence adopted 20-step default (QA pass vs 4-step/turbo fails); e2e rerun rendered all 4
+  shots at 20 steps (4/4 QA pass, s02/s04 needed take 2), final cut 31.53 s with native audio +
+  music bed passes ffprobe gate. Remaining research options 2-5 (consistency/scale, reach/packaging,
+  evaluation harness, stop) await a decision.

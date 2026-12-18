@@ -2,11 +2,11 @@ story: e09s02
 story_id: e09s02
 epic: e09
 title: Native H3 clip audio preserved in the final cut
-status: failing
+status: passing
 spec: e09s02-native-audio.md
 tasks:
   - id: t01
     title: Keep clip audio through normalize, cards, concat and mux
-    status: failing
+    status: passing
     risk: P1
     verify: python -m pytest tests/assemble/test_audio_mux.py tests/assemble/test_concat.py tests/assemble/test_title_card.py

@@ -91,5 +91,5 @@ def test_client_from_config_uses_render_defaults():
     client = ComfyClient.from_config(cfg)
     assert client.base_url == "http://cruisah.localdomain:8188"
     assert client.poll_interval == 2
-    assert client.job_timeout == 1800
+    assert client.job_timeout == 5400
     assert client.retry == 1

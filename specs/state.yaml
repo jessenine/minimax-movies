@@ -42,12 +42,16 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: none-released
+  id: post-1.0-next-option
   action: >-
-    0.1.0 is released and tagged v0.1.0 at fe50811; no declared work remains. Post-1.0 scope (web
-    UI) and new movie briefs are deferred until the owner prioritises them.
-  command: "git log --oneline -1"
-  pass_criterion: v0.1.0 tag exists and the suite + spec gates are green
+    Research option 1 complete (epic e09): structured H3 prompt grammar, official sampler defaults
+    res_multistep + 20 steps, optional 8-step turbo LoRA (probed via capability) and native H3 clip
+    audio mixed under the Music 3 bed. Live sweep: 4-step baseline fail 345.6 s, turbo 8-step fail
+    559.0 s, 20-step pass 1226.2 s on a 4 s action shot. E2E rerun of movies/tiny-robot-mars at 20
+    steps: 4/4 shots QA passed (s02 and s04 needed take 2), final cut 31.53 s with native audio +
+    music passes ffprobe gate. Remaining research options 2-5 await owner prioritisation.
+  command: "python -m pytest -q && python -m minimax_movies status movies/tiny-robot-mars"
+  pass_criterion: full suite green and status reports 4 assembled shots with the final cut present
 handoff:
   done:
     - project scaffold, bigpowers scripts copied, validate/spec gates wired
@@ -71,8 +75,8 @@ handoff:
     end-to-end run of the example movie.
   blockers: none
   drns: >-
-    full live e2e done - final/tiny-robot-mars.mp4 31.5 s, 4 shots, ffprobe gate passed; next is
-    release-0.1.0 checks (optional gap - status CLI verb)
+    research option 1 complete (e09) - structured H3 prompts, 20-step res_multistep default, turbo
+    LoRA option, native H3 audio; e2e rerun 4/4 QA passed, final 31.53 s native audio + music, gate passed
   notes: >-
     minimax_movies/ at repo root holds brief.py, cli.py, interview/{question_bank,session}.py,
     __main__.py. Questions the engine cannot compute (creative derivations such as
