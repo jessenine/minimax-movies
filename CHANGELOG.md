@@ -5,6 +5,12 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Native mac-studio h3-metal shoot backend: `config/workers.yaml` selects `mac-studio`
+  (`kind: h3-metal`) via `worker_policy.shot_worker`; `H3MetalClient` runs FastH3 over ssh/scp with
+  first-frame upload, geometry validation, clip download and remote job cleanup. `run_shots` and the
+  `shoot` CLI default to the native backend while preserving conditioning, QA, resume/provenance,
+  retry and clip gates; `shoot --url` keeps legacy ComfyUI debugging. Reference-to-video fails
+  closed until Ref2VA weights are installed on mac-studio.
 - Long-form planning support evidenced by the 60 s / 8-shot `long-winter-train` benchmark brief
   (h3-mini suite now 7 briefs / 32 planned shots; 60 s MiniMax Music 3 graph tested).
 - Cross-shot continuity: `python -m minimax_movies plan <movie> --continuity previous-frame`
@@ -12,6 +18,10 @@ All notable changes to `minimax-movies`. Dates are 2026.
   last frame to `shots/<id>/continuity.png`, uses it as the next shot's first frame instead of the
   storyboard still, records `conditioning` provenance in `shot.json`, and fails closed when the
   dependency clip is missing. Previous-frame is rejected for reference-to-video plans.
+
+### Changed
+- MiniMax H3 video shots render on mac-studio's native FastH3 runner by default;
+  cruisah remains the ComfyUI primary for storyboard stills, Music 3 and explicit `shoot --url`.
 
 ## 0.2.0 — 2026-12-17
 

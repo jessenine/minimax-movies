@@ -1,5 +1,5 @@
 release: 0.2.0
-updated: 2026-12-17
+updated: 2026-12-18
 active_epic: null
 active_story: null
 epics:
@@ -15,6 +15,7 @@ epics:
   e10: done
   e11: done
   e12: done
+  e13: done
 stories:
   e01s01:
     status: done
@@ -100,6 +101,14 @@ stories:
     status: done
     epic: e12
     title: Cross-shot continuity — previous-frame dependency clips
+  e13s01:
+    status: done
+    epic: e13
+    title: Native h3-metal worker config and Mac Studio SSH client
+  e13s02:
+    status: done
+    epic: e13
+    title: Shoot runner native backend integration with conditioning and QA
 development_status:
   e01s01: done
   e01s02: done
@@ -122,3 +131,5 @@ development_status:
   e11s03: done
   e12s01: done
   e12s02: done
+  e13s01: done
+  e13s02: done

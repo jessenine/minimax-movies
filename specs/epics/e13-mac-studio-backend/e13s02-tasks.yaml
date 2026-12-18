@@ -1,0 +1,17 @@
+story: e13s02
+story_id: e13s02
+epic: e13
+title: Shoot runner native backend integration with conditioning and QA
+status: passing
+spec: e13s02-native-shoot.md
+tasks:
+  - id: t01
+    title: Native runner branch with first-frame conditioning, resume, clip gate and provenance
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_native_backend.py
+  - id: t02
+    title: CLI native worker selection, QA retry integration and legacy ComfyUI preservation
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_native_backend.py

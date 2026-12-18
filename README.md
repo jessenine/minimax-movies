@@ -1,9 +1,10 @@
 # minimax-movies
 
 Describe a movie in a sentence. The project interviews you for the details the render pipeline
-actually needs, writes a confirmed brief, compiles it into a shot plan, and renders it in ComfyUI
-on **cruisah** with MiniMax H3 (video + audio) and MiniMax Music 3, then cuts the shots into a
-playable mp4 with ffmpeg. **jix-omen** is the overflow worker when extra workers are needed.
+actually needs, writes a confirmed brief, compiles it into a shot plan, and renders it with native
+MiniMax H3 FastH3 on **mac-studio** (video + audio) and ComfyUI on **cruisah** (storyboard stills +
+MiniMax Music 3), then cuts the shots into a playable mp4 with ffmpeg. **jix-omen** is the overflow
+worker when extra workers are needed.
 
 ## What it looks like for you
 
@@ -21,9 +22,10 @@ you:  "A tiny robot waters the last garden on Mars."
    each shot has prompt, motion, camera, character references, dialogue, music cue, engine,
    resolution, fps, seed.
 3. **Storyboard** — one keyframe still per shot, rendered on cruisah. You approve the stills.
-4. **Shoot** — MiniMax H3 image-to-video (or reference-to-video, using your character reference
-   images when supplied) animates each still. Resumable per shot, with QA (local DeepSeek 1214 →
-   local Qwen4 → jix-omen vision) and bounded retries.
+4. **Shoot** — MiniMax H3 image-to-video animates each still on mac-studio's native h3-metal FastH3
+   runner (`worker_policy.shot_worker`); `shoot --url` keeps legacy ComfyUI debugging. Resumable per
+   shot, with QA (local DeepSeek 1214 → local Qwen4 → jix-omen vision) and bounded retries.
+   Reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
 5. **Sound** — MiniMax Music 3 music bed, dialogue attached per shot.
 6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4`; ffprobe proves duration/streams.
 
@@ -55,7 +57,7 @@ specs/adr/           architecture decisions (workers, engine, stack, interview c
 specs/epics/         e01..e11 capsules: epic.yaml + story spec + tasks with verify commands
 specs/benchmarks/    h3-mini benchmark suite (7 briefs, 32 planned shots incl. 60 s long-form)
 specs/release-plan.yaml   WSJF-ordered plan
-config/workers.yaml  cruisah (primary), jix-omen (overflow + vision QA)
+config/workers.yaml  mac-studio (shot_worker, h3-metal), cruisah (ComfyUI primary), jix-omen (overflow + vision QA)
 docs/                interview playbook, movie loop, dev/testing guides, runbook
 examples/briefs/     a filled example brief
 skills/              agent-facing minimax-movies skill

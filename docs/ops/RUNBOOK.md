@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | CLI + tests + ffmpeg assembly | Skadoosh (this box) | `python -m minimax_movies ...`, `python -m pytest` |
 | ComfyUI renders (stills, MiniMax H3, Music 3) | cruisah `http://cruisah.localdomain:8188` | HTTP API, systemd unit `comfyui.service` (survives reboot) |
-| Native Metal H3 render (verified; CLI adapter pending) | mac-studio `jix@192.168.1.134` | `zuiho-kai/h3-metal` FastH3 at `~/src/h3-metal/h3` |
+| MiniMax H3 video shots (native FastH3) | mac-studio `jix@192.168.1.134` | `worker_policy.shot_worker: mac-studio` (`kind: h3-metal`), ssh/scp to `~/src/h3-metal/h3` |
 | Vision QA | local DeepSeek 1214 `http://192.168.1.200:8000/v1`, local Qwen4 `http://192.168.1.251:8888/v1`, jix-omen Ollama `:11434` | HTTP OpenAI-compatible |
 | Overflow stills | jix-omen ComfyUI `:8188` when started | HTTP API; optional |
 
@@ -38,8 +38,13 @@ FastH3 smoke exited 0 and ffprobe confirmed H.264 768x448, 56 frames (49 request
 
 First-frame I2V smoke (`--first-frame`, 1280x704, 192 frames, seed 0) also exited 0: ffprobe
 confirmed H.264 1280x704, 192 frames, AAC stereo, 8.000 s; peak DiT memory 28.5 GiB, denoise
-402.8 s, video decode 54.8 s. The current `minimax-movies` CLI still targets cruisah's ComfyUI
-HTTP API; wiring the native runner in as a shoot backend is pending.
+402.8 s, video decode 54.8 s.
+
+`worker_policy.shot_worker: mac-studio` now routes `minimax_movies shoot` through
+`H3MetalClient` (ssh/scp, first-frame upload, remote `h3-metal` FastH3 command, clip download and
+remote job cleanup). `worker_policy.primary: cruisah` remains the ComfyUI worker for storyboard
+stills, Music 3 and explicit `shoot --url` debugging. `shoot --url` forces the legacy ComfyUI
+path; Ref2VA/reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
 
 ## Gates before merging
 

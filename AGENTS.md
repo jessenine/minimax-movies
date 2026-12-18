@@ -5,8 +5,9 @@
 
 ## Project
 
-Turn a described movie or animation into a finished, playable film using ComfyUI on `cruisah`
-(MiniMax H3 video), with `jix-omen` as the overflow worker when other workers are needed.
+Turn a described movie or animation into a finished, playable film using native MiniMax H3 FastH3
+on `mac-studio` (h3-metal via `worker_policy.shot_worker`) for video shots and ComfyUI on `cruisah`
+for storyboard stills and Music 3, with `jix-omen` as the overflow worker when needed.
 
 Stack: Python 3.11+ CLI (`python -m minimax_movies`), stdlib HTTP, PyYAML, pytest, ffmpeg/ffprobe
 on this box. ComfyUI HTTP API on the render workers. No npm build.
@@ -46,8 +47,10 @@ plan, renders, and a cut. Every time the user describes a movie idea, act as the
    per shot on the primary worker; ask the user to approve the stills (contact sheet) before
    paying for motion.
 8. **Shoot** — `python -m minimax_movies shoot movies/<slug>` animates each still with MiniMax H3
-   image-to-video (or reference-to-video when characters must stay anchored) on cruisah, resumable
-   per shot, with QA and bounded retries per `deliverable.quality_mode`.
+   image-to-video on mac-studio via native h3-metal FastH3 (`worker_policy.shot_worker`), resumable
+   per shot, with QA and bounded retries per `deliverable.quality_mode`. Reference-to-video fails
+   closed until Ref2VA weights are installed; `shoot --url` explicitly uses legacy ComfyUI on cruisah
+   for debugging.
 9. **Sound** — `python -m minimax_movies music movies/<slug>` renders the music bed (MiniMax Music
    3) and attaches dialogue per shot.
 10. **Assemble** — `python -m minimax_movies assemble movies/<slug>` cuts the shots in plan order
@@ -61,11 +64,12 @@ plan, renders, and a cut. Every time the user describes a movie idea, act as the
 > 0.1.0 is the walking skeleton: steps 1–9 are built epic by epic (see `specs/release-plan.yaml`).
 > Until a step exists, use the playbook manually and say so — do not pretend a render ran.
 
-## Render workers (checked 2026-12-16)
+## Render workers (checked 2026-12-18)
 
 | Worker | Role | Endpoint | Facts |
 | --- | --- | --- | --- |
-| **cruisah** | primary render backend | `http://cruisah.localdomain:8188` (LAN `192.168.1.189`) | ComfyUI **0.49.0**, RTX 3060 **12 GB** VRAM (~11.8 GB free idle), 1322 nodes, templates 0.11.139. MiniMax H3 installed natively. |
+| **mac-studio** | H3 video shot renderer (`shot_worker`) | `ssh mac-studio` (`jix@192.168.1.134`) | Apple M5 Max, 48 GiB, macOS 27.3. `zuiho-kai/h3-metal` at `~/src/h3-metal/h3`; FastH3 4-step with `--use-int8-row-fc2`; weights `~/models/MiniMax-H3` (FL2VA + FastH3-4step, 147.9 GB). Verified 2026-12-18 (768x448 smoke + 1280x704 192-frame first-frame I2V). Ref2VA weights not installed. Host sleeps; wake with UniFi `cmd/devmgr` wake API. |
+| **cruisah** | ComfyUI primary (storyboard stills, Music 3, `shoot --url` debug) | `http://cruisah.localdomain:8188` (LAN `192.168.1.189`) | ComfyUI **0.49.0**, RTX 3060 **12 GB** VRAM (~11.8 GB free idle), 1322 nodes, templates 0.11.139. MiniMax H3 and Music 3 installed natively. |
 | **jix-omen** | overflow worker + last-resort vision judge | `192.168.1.215` — Ollama `:11434` (`qwen2.5vl:7b`), ComfyUI `:8188` when started | Desktop that sleeps ~00:30–06:30 (wake via the `jix-wol` procedure). **Never** on the critical path of 0.1.0; a sleeping jix-omen is a warning. |
 | **local DeepSeek 1214** | vision QA, first choice | `http://192.168.1.200:8000/v1`, model `DeepSeek-V4.1-Flash-1214-EXL3-Spark-TP2` | vLLM lane, 1M ctx. Reasoning model → `max_tokens` ≥ 1500, read `content` only. Max **4 images** per request. |
 | **local Qwen4** | vision QA, alternate | `http://192.168.1.251:8888/v1`, model `Qwen4-35B-A3B` | `vision: true`, max 4 images per request. |
@@ -76,7 +80,8 @@ MiniMax H3 nodes verified present on cruisah: `MiniMaxH3ImageToVideo`, `MiniMaxH
 `EmptyMiniMaxMusic3LatentAudio`, `MinimaxH3ImageNode`. Cloud/paid nodes (`ComfyCloudMiniMaxH3*`,
 `MinimaxHailuo*`) are **not** used — local H3 only.
 
-Worker config lives in `config/workers.yaml`; the exact endpoint, thresholds, vision judge chain
+Worker config lives in `config/workers.yaml`; `worker_policy.primary` selects ComfyUI (cruisah) and
+`worker_policy.shot_worker` selects mac-studio (`kind: h3-metal`). The exact endpoint, thresholds, vision judge chain
 (`vision_qa.backends`: local DeepSeek 1214 → local Qwen4 → jix-omen Ollama) and probe paths are
 there, not hard-coded in agents' heads.
 
@@ -142,7 +147,7 @@ See `specs/tech-architecture/COMPONENTS_LATEST.md` for module boundaries.
 ## Never
 
 - Never start a render or write prompts before the interview is confirmed by the user.
-- Never call paid cloud video nodes (`ComfyCloud*`, `MinimaxHailuo*`, fal) — local cruisah H3 only.
+- Never call paid cloud video nodes (`ComfyCloud*`, `MinimaxHailuo*`, fal) — local mac-studio h3-metal or local cruisah ComfyUI H3 only.
 - Never require jix-omen for a release gate or a smoke test.
 - Never send more than 4 images to a vision backend, and never read a reasoning lane's
   `reasoning_content` as the verdict — only the parsed `content` JSON.

@@ -1,11 +1,13 @@
 # Render workers for the minimax-movies pipeline.
 # Facts measured 2026-12-16 from this box (Skadoosh).
 version: 1
-updated: 2026-12-16
+updated: 2026-12-18
 
 worker_policy:
   # 0.1.0 never fails because the overflow worker is asleep.
   primary: cruisah
+  # MiniMax H3 video shots render natively on mac-studio's FastH3 Metal runner.
+  shot_worker: mac-studio
   overflow: jix-omen
   overflow_required_for_release: false
   overflow_queue_depth: 2
@@ -44,6 +46,29 @@ workers:
     notes: >
       ComfyUI 0.49.0 is a systemd unit on cruisah and survives reboot. 12 GB VRAM means long
       sequences must use MiniMaxH3ContextWindows and shot lengths are capped by the planner (default 8 s).
+
+  mac-studio:
+    role: shot
+    kind: h3-metal
+    enabled: true
+    required_for_release: true
+    ssh_target: mac-studio
+    host: 192.168.1.134
+    binary: /Users/jix/src/h3-metal/h3
+    model_dir: /Users/jix/models/MiniMax-H3
+    remote_dir: /Users/jix/.cache/minimax-movies
+    env_path: /Users/jix/bin
+    ssh_options: [BatchMode=yes, ConnectTimeout=15]
+    render:
+      fasth3: true
+      steps: 4
+      use_int8_row_fc2: true
+      vae_bf16: true
+    notes: >
+      Apple M5 Max (48 GiB), zuiho-kai/h3-metal FastH3 4-step (verified 2026-12-18:
+      768x448 56-frame smoke and 1280x704 192-frame first-frame I2V passed). The ssh_target
+      is the mac-studio ssh-config alias (hostname 192.168.1.134, user jix, ed25519 key).
+      Ref2VA weights are not installed; reference-to-video must fail closed.
 
   jix-omen:
     role: overflow

@@ -11,13 +11,14 @@ component's private helpers — data crosses as the documented files in the movi
 | `sources/anchors.py` | e01s03 | Propose character appearance anchors from ingested reference images via the vision judge chain; proposals recorded as derived | I/O |
 | `interview/session.py` | e01s01 | `next_questions(brief)` (≤3, required first), `answer(brief, slot, value)` with provenance, `summary(brief)` echo text | yes |
 | `plan/compiler.py` | e02s01 | Brief → shot plan: beats → shots, duration split, prompt/motion/reference assembly, seed derivation, `plan.md` renderer | yes |
-| `comfy/workers.py` | e03s01 | Load `config/workers.yaml`; intent → worker (`primary` / `overflow`); endpoint resolution | yes |
+| `comfy/workers.py` | e03s01/e13s01 | Load `config/workers.yaml`; intent → worker (`primary` / `shot_worker` / `overflow`); comfyui + h3-metal worker validation; endpoint resolution | yes |
 | `comfy/client.py` | e03s01 | ComfyUI HTTP: system_stats, object_info, upload image, submit prompt, queue, history, view, interrupt; injected transport; retries/timeouts | I/O |
 | `comfy/capability.py` | e03s02 | Probe required nodes + model choices; write `capabilities.json`; raise named missing-node/model errors | I/O |
 | `comfy/router.py` | e07s01 | Overflow policy: send a still to jix-omen only when it is reachable and cruisah queue depth exceeds the threshold; video H3 shots stay on cruisah | yes |
 | `storyboard/stills.py` | e04s01 | Still prompts from shot + look + anchors; generate per shot, resume, download; contact sheet | I/O |
 | `shoot/h3_graph.py` | e05s01 | Build the MiniMax H3 image-to-video workflow graph from a shot + capability file names + context window settings | yes |
-| `shoot/runner.py` | e05s01 | Submit/poll/download per shot; write `shot.json`; resume; retry once on worker error | I/O |
+| `shoot/native.py` | e13s01 | Native mac-studio h3-metal client: ssh/scp argv lists, first-frame upload, FastH3 render, clip download and remote cleanup | I/O |
+| `shoot/runner.py` | e05s01/e13s02 | Dispatch each shot to ComfyUI or native h3-metal; submit/render/download; write `shot.json`; resume; retry once on worker error | I/O |
 | `shoot/clip_probe.py` | e05s01 | ffprobe a clip; compare duration (±1 frame), resolution, fps, streams against the plan | I/O |
 | `qa/vision.py` | e05s02 | Sample frames → contact sheet → vision judge chain (local DeepSeek 1214 → local Qwen4 → jix-omen Ollama) → verdict JSON; `qa_unavailable` when all backends fail | I/O |
 | `qa/retry.py` | e05s02 | Retry budget from `deliverable.quality_mode` (draft 1 take, polished 3); next seed per attempt | yes |

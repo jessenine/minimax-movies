@@ -1,0 +1,17 @@
+story: e13s01
+story_id: e13s01
+epic: e13
+title: Native h3-metal worker config and Mac Studio SSH client
+status: passing
+spec: e13s01-native-worker-config.md
+tasks:
+  - id: t01
+    title: h3-metal worker config schema, shot_worker selection and validation
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_native_config.py
+  - id: t02
+    title: H3MetalClient SSH/scp execute, flow, geometry validation and fail-closed errors
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_native_config.py

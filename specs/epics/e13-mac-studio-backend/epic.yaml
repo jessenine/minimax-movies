@@ -1,0 +1,36 @@
+epic: e13
+title: Native mac-studio h3-metal shoot backend
+status: done
+release: "unreleased"
+wsjf: 7.0
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 7
+  risk_reduction: 7
+  job_size: 5
+goal: >
+  Move MiniMax H3 video shot rendering from cruisah ComfyUI to the native FastH3
+  Metal runner (zuiho-kai/h3-metal) on mac-studio via SSH. Keep ComfyUI as the primary
+  worker for storyboard stills and Music 3, add a config-selected shot worker, preserve
+  conditioning, clip gates, QA retries, resume/provenance, and fail closed on missing
+  weights, images, or invalid geometry. All unit tests are offline and inject the
+  command runner.
+stories:
+  - id: e13s01
+    title: Native h3-metal worker config and Mac Studio SSH client
+    status: done
+    spec: e13s01-native-worker-config.md
+    tasks: e13s01-tasks.yaml
+    verify: "python -m pytest tests/shoot/test_native_config.py"
+  - id: e13s02
+    title: Shoot runner native backend integration with conditioning and QA
+    status: done
+    spec: e13s02-native-shoot.md
+    tasks: e13s02-tasks.yaml
+    verify: "python -m pytest tests/shoot/test_native_backend.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - config/workers.yaml selects mac-studio kind h3-metal for shots while cruisah stays the ComfyUI primary for stills and music
+  - shoot renders via native FastH3 over SSH with first-frame/continuity conditioning, clip probe/trim, QA retry, and worker provenance
+  - missing images, invalid dimensions, Ref2VA on native and SSH/scp failures fail closed with WorkerError or ShootError

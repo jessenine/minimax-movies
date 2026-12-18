@@ -18,6 +18,7 @@ from minimax_movies.qa import retry as qa_retry
 from minimax_movies.qa import vision as qa_vision
 from minimax_movies.shoot.continuity import extract_last_frame
 from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
+from minimax_movies.shoot.native import H3MetalClient
 from minimax_movies.shoot.trim import h3_grid_length, trim_clip_to_frames
 from minimax_movies.storyboard.stills import load_sources_manifest
 
@@ -86,12 +87,13 @@ def _write_failed_meta(
     attempts: int,
     error: str,
     prompt_id: str | None,
+    worker_name: str | None = None,
 ) -> None:
     meta = {
         "schema_version": 1,
         "shot": shot_id,
         "prompt_id": prompt_id,
-        "worker": config.primary.name,
+        "worker": worker_name or config.primary.name,
         "seed": shot.get("seed"),
         "attempts": attempts,
         "duration": shot.get("duration_seconds"),
@@ -105,7 +107,7 @@ def _write_failed_meta(
 
 def run_shots(
     movie_dir: str | Path,
-    client: ComfyClient,
+    client: ComfyClient | None,
     config: WorkersConfig,
     *,
     force: bool = False,
@@ -119,6 +121,7 @@ def run_shots(
     qa_backends: list[dict] | None = None,
     qa_frame_run: Callable[[list[str]], tuple[int, str, str]] | None = None,
     extract_frame_fn: Callable[[Path, Path], Path] | None = None,
+    native_client: Any | None = None,
 ) -> dict[str, Any]:
     """Render each planned shot to shots/<shot-id>/clip.mp4 and shot.json (optionally with QA)."""
     movie = Path(movie_dir)
@@ -133,15 +136,31 @@ def run_shots(
         raise ShootError(f"plan.yaml in {movie} must be a mapping")
     brief = load_brief(brief_path)
 
-    cap_path = movie / "capabilities.json"
-    if cap_path.is_file():
-        try:
-            capability = json.loads(cap_path.read_text(encoding="utf-8"))
-        except ValueError as exc:
-            raise ShootError(f"capabilities.json is invalid: {exc}") from exc
+    shot_worker = config.shot_worker
+    if client is not None:
+        backend = "comfyui"
+        worker_name = config.primary.name
+        native = None
+        capability = None
+        cap_path = movie / "capabilities.json"
+        if cap_path.is_file():
+            try:
+                capability = json.loads(cap_path.read_text(encoding="utf-8"))
+            except ValueError as exc:
+                raise ShootError(f"capabilities.json is invalid: {exc}") from exc
+        else:
+            capability = probe_capabilities(client, config)
+            _atomic_write_text(cap_path, json.dumps(capability, indent=2) + "\n")
     else:
-        capability = probe_capabilities(client, config)
-        _atomic_write_text(cap_path, json.dumps(capability, indent=2) + "\n")
+        if shot_worker.kind != "h3-metal":
+            raise ShootError(
+                f"shot worker {shot_worker.name} has kind {shot_worker.kind}; "
+                "pass a ComfyClient or configure an h3-metal shot worker"
+            )
+        backend = "h3-metal"
+        worker_name = shot_worker.name
+        native = native_client or H3MetalClient(shot_worker, config.render_defaults)
+        capability = None
 
     shots = [s for s in (plan.get("shots") or []) if isinstance(s, dict)]
     if only is not None:
@@ -157,7 +176,6 @@ def run_shots(
         clip_probe_fn = clip_probe_mod.probe_clip
         if trim_fn is None:
             trim_fn = trim_clip_to_frames
-    worker_name = config.primary.name
     slug = str((brief.get("movie") or {}).get("slug") or movie.name)
     retry_limit = int(config.render_defaults.get("retry_on_worker_error", 1))
     max_attempts = 1 + max(0, retry_limit)
@@ -194,8 +212,15 @@ def run_shots(
         engine = str(shot.get("engine") or "minimax-h3-image-to-video")
         uploaded_refs: list[str] = []
         still_name: str | None = None
+        still_path: Path | None = None
         conditioning_info: dict[str, str] | None = None
         if engine == ENGINE_R2V:
+            if backend == "h3-metal":
+                raise ShootError(
+                    f"shot {shot_id}: engine {ENGINE_R2V} is not supported by the native "
+                    "h3-metal backend (Ref2VA weights are not installed on mac-studio)",
+                    shot_id,
+                )
             ref_paths = _character_refs_for_shot(movie, shot)
             if not ref_paths:
                 raise ShootError(
@@ -241,12 +266,13 @@ def run_shots(
                         f"shot {shot_id}: storyboard still missing or empty: {still_path}",
                         shot_id,
                     )
-            try:
-                still_name = str(client.upload_image(still_path)["name"])
-            except WorkerError as exc:
-                raise ShootError(
-                    f"shot {shot_id}: upload of still failed: {exc}", shot_id
-                ) from exc
+            if backend == "comfyui":
+                try:
+                    still_name = str(client.upload_image(still_path)["name"])
+                except WorkerError as exc:
+                    raise ShootError(
+                        f"shot {shot_id}: upload of still failed: {exc}", shot_id
+                    ) from exc
 
         base_seed = int(shot.get("seed") or 0)
         fps_value = int(shot.get("fps") or config.render_defaults.get("fps") or 24)
@@ -274,14 +300,67 @@ def run_shots(
             shot_for_take["seed"] = take_seed
             return build_h3_graph(
                 shot_for_take,
-                still_name,
-                capability,
+                still_name or "",
+                capability or {},
                 config.render_defaults,
                 reference_images=uploaded_refs or None,
                 sound=brief.get("sound") if isinstance(brief.get("sound"), dict) else None,
             )
 
         def render_take(take_seed: int) -> tuple[str, bytes, int]:
+            if backend == "h3-metal":
+                attempts_local = 0
+                job_id = ""
+                prompt_text = str(shot.get("prompt") or "")
+                while attempts_local < max_attempts:
+                    attempts_local += 1
+                    take_shot = dict(shot)
+                    take_shot["seed"] = take_seed
+                    take_path = shot_dir / f".native-{take_seed}.mp4"
+                    try:
+                        job_id = native.render(
+                            take_shot,
+                            prompt=prompt_text,
+                            first_frame=still_path,
+                            references=None,
+                            seed=take_seed,
+                            width=int(shot.get("width") or config.render_defaults.get("width") or 1280),
+                            height=int(shot.get("height") or config.render_defaults.get("height") or 720),
+                            frames=grid_frames,
+                            output_path=take_path,
+                            timeout=float(config.render_defaults.get("job_timeout_seconds", 5400)),
+                        )
+                        data = take_path.read_bytes() if take_path.is_file() else b""
+                    except WorkerError as exc:
+                        if attempts_local < max_attempts:
+                            print(
+                                f"shoot: attempt {attempts_local} for {shot_id} failed ({exc}); retrying"
+                            )
+                            continue
+                        _write_failed_meta(
+                            meta_path, shot_id, config, shot, attempts_local, str(exc), job_id,
+                            worker_name=worker_name,
+                        )
+                        print(f"shoot: failed {shot_id} after {attempts_local} attempts: {exc}")
+                        raise ShootError(
+                            f"shot {shot_id}: failed after {attempts_local} attempt(s): {exc}",
+                            shot_id,
+                        ) from exc
+                    finally:
+                        if take_path.exists():
+                            take_path.unlink()
+                    if not data:
+                        error = ShootError(
+                            f"shot {shot_id}: worker returned a zero-byte clip", shot_id
+                        )
+                        _write_failed_meta(
+                            meta_path, shot_id, config, shot, attempts_local, str(error), job_id,
+                            worker_name=worker_name,
+                        )
+                        raise error
+                    return job_id or "", data, attempts_local
+                raise ShootError(f"shot {shot_id}: worker retry budget exhausted", shot_id)
+
             graph = build_graph_for(take_seed)
             attempts_local = 0
             prompt_id: str | None = None
@@ -301,7 +380,8 @@ def run_shots(
                         )
                         continue
                     _write_failed_meta(
-                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id
+                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id,
+                        worker_name=worker_name,
                     )
                     print(f"shoot: failed {shot_id} after {attempts_local} attempts: {exc}")
                     raise ShootError(
@@ -310,7 +390,8 @@ def run_shots(
                     ) from exc
                 except ShootError as exc:
                     _write_failed_meta(
-                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id
+                        meta_path, shot_id, config, shot, attempts_local, str(exc), prompt_id,
+                        worker_name=worker_name,
                     )
                     raise
                 if not data:
@@ -318,7 +399,8 @@ def run_shots(
                         f"shot {shot_id}: worker returned a zero-byte clip", shot_id
                     )
                     _write_failed_meta(
-                        meta_path, shot_id, config, shot, attempts_local, str(error), prompt_id
+                        meta_path, shot_id, config, shot, attempts_local, str(error), prompt_id,
+                        worker_name=worker_name,
                     )
                     raise error
                 return prompt_id or "", data, attempts_local
@@ -331,7 +413,8 @@ def run_shots(
                 clip_info = probe_with_trim(clip_path, shot)
             except ClipProbeError as exc:
                 _write_failed_meta(
-                    meta_path, shot_id, config, shot, attempts, str(exc), prompt_id
+                    meta_path, shot_id, config, shot, attempts, str(exc), prompt_id,
+                    worker_name=worker_name,
                 )
                 raise
             digest = _sha256(clip_path.read_bytes())
@@ -385,7 +468,8 @@ def run_shots(
                 clip_info = probe_with_trim(clip_path, shot_for_take)
             except ClipProbeError as exc:
                 _write_failed_meta(
-                    meta_path, shot_id, config, shot, work_attempts, str(exc), prompt_id
+                    meta_path, shot_id, config, shot, work_attempts, str(exc), prompt_id,
+                    worker_name=worker_name,
                 )
                 raise
             digest = _sha256(clip_path.read_bytes())

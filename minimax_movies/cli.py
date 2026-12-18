@@ -449,9 +449,13 @@ def _shoot(args: argparse.Namespace) -> int:
     from minimax_movies.shoot.runner import run_shots
 
     cfg = load_workers_config()
-    client = ComfyClient.from_config(cfg)
-    if args.url:
-        client.base_url = args.url.rstrip("/")
+    shot_worker = cfg.shot_worker
+    if shot_worker.kind == "h3-metal" and not args.url:
+        client = None
+    else:
+        client = ComfyClient.from_config(cfg)
+        if args.url:
+            client.base_url = args.url.rstrip("/")
     result = run_shots(
         args.movie_dir,
         client,

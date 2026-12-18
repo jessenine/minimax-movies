@@ -47,6 +47,17 @@ class WorkersConfig:
         return self.worker(str(self.worker_policy["primary"]))
 
     @property
+    def shot_worker(self) -> Worker:
+        """Worker that renders MiniMax H3 shots (defaults to primary)."""
+        name = str(self.worker_policy.get("shot_worker") or self.worker_policy["primary"])
+        worker = self.worker(name)
+        if not worker.enabled:
+            raise WorkerConfigError(
+                f"worker_policy.shot_worker {name!r} is disabled in {self.path}"
+            )
+        return worker
+
+    @property
     def overflow(self) -> Worker | None:
         name = self.worker_policy.get("overflow")
         if not name:
@@ -84,9 +95,31 @@ def resolve_workers_path(path: str | Path | None = None) -> Path:
 def _to_worker(name: str, data: dict[str, Any], path: Path) -> Worker:
     if not isinstance(data, dict):
         raise WorkerConfigError(f"worker {name!r} must be a mapping in {path}")
+    kind = str(data.get("kind") or "comfyui")
     url = str(data.get("url") or "").strip()
-    if not url or not url.startswith(("http://", "https://")):
-        raise WorkerConfigError(f"worker {name!r} needs an http(s) url in {path}")
+    if kind == "comfyui":
+        if not url or not url.startswith(("http://", "https://")):
+            raise WorkerConfigError(f"worker {name!r} needs an http(s) url in {path}")
+    elif kind == "h3-metal":
+        for field in ("ssh_target", "binary", "model_dir", "remote_dir"):
+            if not str(data.get(field) or "").strip():
+                raise WorkerConfigError(
+                    f"worker {name!r} kind h3-metal requires {field} in {path}"
+                )
+        ssh_options = data.get("ssh_options")
+        if ssh_options is not None and not isinstance(ssh_options, list):
+            raise WorkerConfigError(
+                f"worker {name!r} ssh_options must be a list in {path}"
+            )
+        render = data.get("render")
+        if render is not None and not isinstance(render, dict):
+            raise WorkerConfigError(
+                f"worker {name!r} render must be a mapping in {path}"
+            )
+    else:
+        raise WorkerConfigError(
+            f"worker {name!r} has unsupported kind {kind!r} in {path}"
+        )
     nodes_raw = data.get("required_nodes") or []
     if not isinstance(nodes_raw, list):
         raise WorkerConfigError(f"worker {name!r} required_nodes must be a list in {path}")
@@ -96,7 +129,7 @@ def _to_worker(name: str, data: dict[str, Any], path: Path) -> Worker:
     return Worker(
         name=name,
         role=str(data.get("role") or "worker"),
-        kind=str(data.get("kind") or "comfyui"),
+        kind=kind,
         url=url,
         enabled=bool(data.get("enabled", True)),
         required_for_release=bool(data.get("required_for_release", False)),
@@ -141,6 +174,16 @@ def load_workers_config(path: str | Path | None = None) -> WorkersConfig:
         raise WorkerConfigError(
             f"worker_policy.overflow {overflow_name!r} is not defined under workers in {workers_path}"
         )
+    shot_name = policy.get("shot_worker")
+    if shot_name:
+        if str(shot_name) not in workers:
+            raise WorkerConfigError(
+                f"worker_policy.shot_worker {shot_name!r} is not defined under workers in {workers_path}"
+            )
+        if not workers[str(shot_name)].enabled:
+            raise WorkerConfigError(
+                f"worker_policy.shot_worker {shot_name!r} is disabled in {workers_path}"
+            )
 
     render_defaults = data.get("render_defaults") or {}
     if not isinstance(render_defaults, dict):

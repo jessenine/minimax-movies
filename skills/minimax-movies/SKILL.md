@@ -21,8 +21,9 @@ existing movie workspace in this repo.
    `confirmed_by_user: true`.
 6. **Plan** (`python -m minimax_movies plan movies/<slug>`), review plan.md with the user.
 7. **Storyboard** (`python -m minimax_movies storyboard movies/<slug>`), get still approval.
-8. **Shoot** (`python -m minimax_movies shoot movies/<slug>`; 20-step H3 default takes ~45-50 min
-   per 7-8 s shot on cruisah's RTX 3060; polished mode retries failed QA with seed base+attempt*1000).
+8. **Shoot** (`python -m minimax_movies shoot movies/<slug>`; renders MiniMax H3 FastH3 shots on
+   mac-studio via `worker_policy.shot_worker: mac-studio` (h3-metal, 4-step); `--url` forces legacy
+   ComfyUI on cruisah; polished mode retries failed QA with seed base+attempt*1000).
 9. **Sound** (`python -m minimax_movies music movies/<slug>`).
 10. **Assemble** (`python -m minimax_movies assemble movies/<slug>`) and verify the ffprobe gate.
 11. **Status / viewer / benchmark**:
@@ -39,9 +40,10 @@ tools/call) on stdin/stdout. Tools: `movie_status`, `brief_check`, `plan_preview
 ## Pitfalls
 
 - Never start renders or write prompts before the user confirms the brief.
-- Never call paid cloud video nodes (`ComfyCloud*`, `MinimaxHailuo*`, fal) — local cruisah H3 only.
+- Never call paid cloud video nodes (`ComfyCloud*`, `MinimaxHailuo*`, fal) — local mac-studio h3-metal or local cruisah ComfyUI H3 only.
 - Never require jix-omen for a release gate; a sleeping jix-omen is a warning.
 - H3 dims must be on the 32 px grid (1280x720 snaps to 1280x704); plans record the requested size.
+- Native h3-metal geometry must be multiples of 32 with width*height <= 768*1344; Ref2VA is not installed on mac-studio, so reference-to-video fails closed.
 - Vision verdicts come only from strict JSON `content` (reasoning lanes get max_tokens 4096);
   never more than 4 images per request.
 - Generated media stays in `movies/<slug>/` or `.cache/`; nothing loose at the `Y:` root.

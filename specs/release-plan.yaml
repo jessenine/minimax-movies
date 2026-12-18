@@ -173,3 +173,16 @@ epics:
     stories:
       - e12s01
       - e12s02
+  - id: e13
+    title: Native mac-studio h3-metal shoot backend
+    file: epics/e13-mac-studio-backend/epic.yaml
+    capsule_dir: epics/e13-mac-studio-backend
+    wsjf: 7.0
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 7
+      risk_reduction: 7
+      job_size: 5
+    stories:
+      - e13s01
+      - e13s02
