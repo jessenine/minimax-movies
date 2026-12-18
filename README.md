@@ -53,7 +53,7 @@ specs/product/       vision, scope, interview question bank
 specs/tech-architecture/   stack + planned modules (measured worker facts)
 specs/adr/           architecture decisions (workers, engine, stack, interview contract, sources)
 specs/epics/         e01..e11 capsules: epic.yaml + story spec + tasks with verify commands
-specs/benchmarks/    h3-mini benchmark suite (6 briefs, 24 planned shots)
+specs/benchmarks/    h3-mini benchmark suite (7 briefs, 32 planned shots incl. 60 s long-form)
 specs/release-plan.yaml   WSJF-ordered plan
 config/workers.yaml  cruisah (primary), jix-omen (overflow + vision QA)
 docs/                interview playbook, movie loop, dev/testing guides, runbook

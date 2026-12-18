@@ -2,6 +2,17 @@
 
 All notable changes to `minimax-movies`. Dates are 2026.
 
+## Unreleased
+
+### Added
+- Long-form planning support evidenced by the 60 s / 8-shot `long-winter-train` benchmark brief
+  (h3-mini suite now 7 briefs / 32 planned shots; 60 s MiniMax Music 3 graph tested).
+- Cross-shot continuity: `python -m minimax_movies plan <movie> --continuity previous-frame`
+  chains each shot's `continue_from` to the previous shot; `shoot` extracts the dependency clip's
+  last frame to `shots/<id>/continuity.png`, uses it as the next shot's first frame instead of the
+  storyboard still, records `conditioning` provenance in `shot.json`, and fails closed when the
+  dependency clip is missing. Previous-frame is rejected for reference-to-video plans.
+
 ## 0.2.0 — 2026-12-17
 
 ### Added

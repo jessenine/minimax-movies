@@ -205,3 +205,11 @@ def test_run_music_skips_unchanged_and_force_rerenders(fake_comfy, tmp_path):
     assert fake_comfy.prompt_attempts == 1  # unchanged → skipped
     run_music(movie, client, cfg, run_ffmpeg=ff, force=True)
     assert fake_comfy.prompt_attempts == 2
+
+
+def test_build_music_graph_supports_60_second_bed(tmp_path):
+    movie, plan, brief = make_movie(tmp_path, instrumental=True, duration_seconds=60)
+    graph = build_music_graph(brief, music_capability())
+    grouped = _by_class(graph)
+    latent = grouped["EmptyMiniMaxMusic3LatentAudio"][0]["inputs"]
+    assert latent["seconds"] == pytest.approx(60.0)

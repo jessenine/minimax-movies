@@ -71,6 +71,12 @@ def build_parser() -> argparse.ArgumentParser:
     plan_parser.add_argument("target", help="movie folder with brief.yaml, or a brief.yaml file with --out-dir")
     plan_parser.add_argument("--out-dir", help="output folder for a standalone brief (plan.yaml, plan.md)")
     plan_parser.add_argument("--force", action="store_true", help="recompile even when the brief changed since plan.yaml")
+    plan_parser.add_argument(
+        "--continuity",
+        choices=["independent", "previous-frame"],
+        default="independent",
+        help="previous-frame chains each shot's first frame from the previous clip's last frame",
+    )
 
     doctor = sub.add_parser("doctor", help="check worker config and live worker health")
     doctor.add_argument("--live", action="store_true", help="probe the primary ComfyUI worker over HTTP")
@@ -282,8 +288,16 @@ def _plan(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
+        existing_continuity = str(existing.get("continuity") or "independent")
+        if existing_continuity != args.continuity:
+            print(
+                f"error: plan.yaml was compiled with continuity={existing_continuity}; "
+                "re-run with --force to change continuity",
+                file=sys.stderr,
+            )
+            return 1
 
-    plan = compile_plan(brief, bank)
+    plan = compile_plan(brief, bank, continuity=args.continuity)
     out_dir.mkdir(parents=True, exist_ok=True)
     plan_path.write_text(plan_yaml(plan), encoding="utf-8")
     md_path = out_dir / "plan.md"

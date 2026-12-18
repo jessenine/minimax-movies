@@ -129,9 +129,9 @@ def test_benchmark_evaluate_tool_runs_offline_without_rubric(tmp_path):
     assert result.get("isError") is False
     data = json.loads(text)
     agg = data["aggregate"]
-    assert agg["briefs_total"] == 6
-    assert agg["briefs_plan_ok"] == 6
-    assert agg["shots_planned"] == 24
+    assert agg["briefs_total"] == 7
+    assert agg["briefs_plan_ok"] == 7
+    assert agg["shots_planned"] == 32
     assert agg["rubric_scored"] == 0
 
 

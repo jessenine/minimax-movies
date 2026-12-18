@@ -92,8 +92,15 @@ planned shot `shot.json` status `done` unless `--allow-partial`; it writes `fina
    LICENSE is MIT (copyright Jesse Nine) and the repo is published publicly at
    https://github.com/jessenine/minimax-movies with `main` and tags `v0.1.0`/`v0.2.0`
    (record: `specs/epics/e11-reach-packaging/PUBLISH_2026-12-17.md`).
-4. Next open research option: consistency/scale (Ref2VA refs, transition clips, longer films) or
-   stop.
+4. Option 1 first slice is done (epic e12, unreleased): long-form 60 s / 8-shot brief
+   `long-winter-train` in h3-mini (suite 7 briefs / 32 planned shots, deterministic plan and
+   60 s music graph tested); cross-shot continuity via `plan --continuity previous-frame`
+   (`continue_from` chain, `shoot/continuity.py` extracts the dependency clip's last frame to
+   `shots/<id>/continuity.png` as the next shot's first frame, records `conditioning`, fails closed
+   when the dependency clip is missing). Evidence:
+   `specs/epics/e12-consistency-scale/E12_VERIFY_2026-12-17.md`. Live proof of the 60 s / continuity
+   chain (~6-7 h render) and a live R2V character shot remain open; awaiting owner decision on
+   spending that render time.
    - doctor live: all 9 nodes, Music 3 models, all 3 vision lanes + jix-omen reachable
    - plan: 4 shots 30 s, resolution snapped 1280x720 -> 1280x704 (H3 32 px grid)
    - storyboard: 4 stills + contact sheet

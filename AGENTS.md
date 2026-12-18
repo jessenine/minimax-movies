@@ -91,7 +91,7 @@ All commands run from the repo root. `python` on this box is 3.14; `ffmpeg`/`ffp
 | Ingest source files/links | `python -m minimax_movies sources ingest movies/<slug>` |
 | Propose anchors from a character image | `python -m minimax_movies sources anchors movies/<slug> <character>` |
 | Brief gate | `python -m minimax_movies brief check movies/<slug>/brief.yaml` |
-| Plan | `python -m minimax_movies plan movies/<slug>` |
+| Plan | `python -m minimax_movies plan movies/<slug> [--continuity previous-frame]` |
 | Worker doctor (live) | `python -m minimax_movies doctor --live` |
 | Storyboard stills | `python -m minimax_movies storyboard movies/<slug>` |
 | Shoot (render clips) | `python -m minimax_movies shoot movies/<slug>` |

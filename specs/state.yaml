@@ -42,12 +42,13 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: option-2-complete
+  id: option-1-live-proof-decision
   action: >-
-    Option 2 complete (epic e11, published): MIT LICENSE, public GitHub repo
-    https://github.com/jessenine/minimax-movies with main and tags v0.1.0/v0.2.0, MCP stdio server,
-    agent skill (skills/minimax-movies/SKILL.md), storyboard viewer, 0.2.0 packaging and CHANGELOG.
-    Next open research option: consistency + scale (Ref2VA character references, transition clips,
-    longer films) or stop.
-  command: "gh repo view jessenine/minimax-movies --json visibility,url && git rev-parse --verify v0.2.0"
-  pass_criterion: public repo visibility with expected URL, tags resolve, all gates green
+    Option 1 first slice complete (epic e12): long-form 60 s plan/music/benchmark coverage and
+    cross-shot continuity (plan --continuity previous-frame -> continue_from chain, last-frame
+    extraction from dependency clip as next shot's first frame, conditioning provenance, fail-closed
+    missing dependency). Remaining option 1: live render proof of the 60 s / continuity chain
+    (~6-7 h on cruisah at 20 steps) and/or a live reference-to-video character shot with supplied
+    reference images. Awaiting owner decision on whether to spend the live render time.
+  command: "python -m pytest tests/plan/test_long_form.py tests/shoot/test_continuity.py && python -m minimax_movies bench specs/benchmarks/h3-mini --no-rubric --out .cache/bench/h3-mini-ci"
+  pass_criterion: long-form and continuity tests pass and offline bench reports 7/7 briefs, 32 planned shots

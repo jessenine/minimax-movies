@@ -23,10 +23,10 @@ checklist:
     evidence: specs/product/VISION_LATEST.yaml + docs/INTERVIEW_PLAYBOOK.md + docs/MOVIE_LOOP.md
   plan-release:
     status: done
-    evidence: specs/release-plan.yaml (11 epics, WSJF scored 9.0..4.0, release gate listed)
+    evidence: specs/release-plan.yaml (12 epics, WSJF scored 9.0..4.0, release gate listed)
   slice-tasks:
     status: done
-    evidence: 19 stories across specs/epics/e01..e11 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio, e10 benchmark harness, e11 MCP/viewer/0.2.0 packaging)
+    evidence: 21 stories across specs/epics/e01..e12 with epic.yaml + story spec (includes e01s03 source intake, e08s01 status verb, e09 H3 quality/audio, e10 benchmark harness, e11 MCP/viewer/0.2.0 packaging, e12 long-form + continuity)
   plan-work:
     status: done
     evidence: every story has a countable spec and a -tasks.yaml with runnable fail-closed verify commands
@@ -35,7 +35,10 @@ checklist:
     evidence: acceptance criteria in each story spec and release_gate in release-plan.yaml
 blocked_by: []
 next_action: >-
-  Option 2 complete (epic e11): MIT LICENSE, public repository published at
-  https://github.com/jessenine/minimax-movies with main + tags v0.1.0/v0.2.0, MCP stdio server,
-  agent skill, storyboard viewer and 0.2.0 packaging. Next open research option is consistency +
-  scale (Ref2VA character references, transition clips, films longer than 30 s) or stop.
+  Option 1 first slice complete (epic e12): 60 s / 8-shot long-form brief added to h3-mini
+  (suite now 7 briefs / 32 planned shots) with deterministic 60 s plan and 60 s music graph tests;
+  cross-shot continuity implemented via plan --continuity previous-frame (continue_from chain),
+  ffmpeg last-frame extraction from the dependency clip as the next shot's first frame, recorded
+  conditioning provenance, and fail-closed missing-dependency checks. Remaining option 1 work: a
+  live 60 s / continuity render (hours on cruisah) or a live reference-to-video character shot with
+  supplied reference images; awaits owner decision on whether to spend the render time.

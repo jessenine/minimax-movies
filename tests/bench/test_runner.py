@@ -333,19 +333,22 @@ def test_cli_bench_missing_suite_returns_1(tmp_path, capsys):
     assert "error:" in capsys.readouterr().err
 
 
-def test_real_suite_has_six_valid_briefs_that_plan_deterministically(tmp_path):
+def test_real_suite_has_seven_valid_briefs_that_plan_deterministically(tmp_path):
     suite = load_suite(REPO / "specs" / "benchmarks" / "h3-mini")
     assert suite["id"] == "h3-mini"
-    assert len(suite["briefs"]) == 6
+    assert len(suite["briefs"]) == 7
     movies_root = tmp_path / "movies"
     movies_root.mkdir()
     report = evaluate_suite(
         suite, movies_root=movies_root, probe_fn=_fake_probe, rubric=False
     )
-    assert report["aggregate"]["briefs_plan_ok"] == 6
-    assert report["aggregate"]["shots_planned"] == 24
+    assert report["aggregate"]["briefs_plan_ok"] == 7
+    assert report["aggregate"]["shots_planned"] == 32
     for brief in report["briefs"]:
         assert brief["plan_ok"] is True
         assert brief["deterministic"] is True
         assert brief["shots_planned"] >= 1
         assert brief["resolution"] == "1280x704"
+    long_brief = [b for b in report["briefs"] if b["id"] == "long-winter-train"][0]
+    assert long_brief["shots_planned"] == 8
+    assert long_brief["total_duration_seconds"] == 60

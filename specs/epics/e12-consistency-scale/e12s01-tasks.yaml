@@ -1,0 +1,17 @@
+story: e12s01
+story_id: e12s01
+epic: e12
+title: Long-form (>30 s) planning, 60 s music bed and benchmark brief
+status: passing
+spec: e12s01-long-form.md
+tasks:
+  - id: t01
+    title: 60 s long-winter-train brief in h3-mini suite and deterministic 8-shot plan tests
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/plan/test_long_form.py tests/audio/test_music.py tests/bench/test_runner.py
+  - id: t02
+    title: Offline benchmark evaluates all 7 briefs / 32 planned shots
+    status: passing
+    risk: P2
+    verify: python -m minimax_movies bench specs/benchmarks/h3-mini --no-rubric --out .cache/bench/h3-mini-ci

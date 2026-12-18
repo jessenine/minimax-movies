@@ -1,0 +1,17 @@
+story: e12s02
+story_id: e12s02
+epic: e12
+title: Cross-shot continuity — previous-frame dependency clips
+status: passing
+spec: e12s02-continuity.md
+tasks:
+  - id: t01
+    title: Last-frame extractor and fail-closed dependency checks
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/shoot/test_continuity.py
+  - id: t02
+    title: Plan continuity flag, continue_from fields and runner conditioning provenance
+    status: passing
+    risk: P1
+    verify: python -m minimax_movies plan examples/briefs/tiny-robot.yaml --out-dir .cache/e12-plan --continuity previous-frame --force

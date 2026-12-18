@@ -32,10 +32,10 @@ movies/<slug>/final/<slug>.mp4 + manifest.json
 | --- | --- | --- | --- | --- |
 | Interview / brief | `interview next|answer`, `brief check` | Question bank + user answers | `brief.yaml` + echo | required slot missing; unknown key; unconfirmed brief |
 | Sources | `sources ingest <movie>` | brief file/URL slots (`look.reference_files`, `characters[].reference_files`, `characters[].voice_sample`, `words.narration.voice_sample`, `sound.music.reference_audio`) | `sources/<src-id>-*`, `sources/manifest.json` | missing file, unreachable URL, unsupported type → unresolved (blocks brief gate until fixed or dropped) |
-| Plan | `plan <movie>` | `brief.yaml` | `plan.yaml`, `plan.md`, `brief_digest` | durations cannot meet runtime; empty prompt; unknown character referenced |
+| Plan | `plan <movie> [--continuity previous-frame]` | `brief.yaml` | `plan.yaml`, `plan.md`, `brief_digest` | durations cannot meet runtime; empty prompt; unknown character referenced |
 | Doctor | `doctor --live [--write]` | `config/workers.yaml` | `capabilities.json` | required node or model file absent on primary worker |
 | Storyboard | `storyboard <movie>` | `plan.yaml`, look, character anchors | `storyboard/<shot>.png`, contact sheet | still missing/zero bytes; worker error |
-| Shoot | `shoot <movie> [--only sNN]` | `plan.yaml`, stills, capabilities | `shots/sNN/clip.mp4`, `shot.json` | H3 node/model missing; clip duration/resolution mismatch; job timeout |
+| Shoot | `shoot <movie> [--only sNN]` | `plan.yaml`, stills (or previous clip for continuity), capabilities | `shots/sNN/clip.mp4`, `shots/sNN/continuity.png` (when chained), `shot.json` | H3 node/model missing; clip duration/resolution mismatch; job timeout |
 | QA | `shoot --qa` / `qa <movie>` | clip, contact sheet, plan intent | verdict in `shot.json` | all vision backends down → `qa_unavailable` (never silently pass) |
 | Music / words | `music <movie>` | brief sound/words, plan cues | `audio/music.wav`, `shots/sNN/dialogue.wav` | music enabled and generation fails; dialogue speaker unknown |
 | Assemble | `assemble <movie>` | done shots + audio | `final/<slug>.mp4`, `manifest.json` | any shot not done (unless `--allow-partial`); ffprobe mismatch; audio required but absent |

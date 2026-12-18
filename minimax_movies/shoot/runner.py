@@ -16,6 +16,7 @@ from minimax_movies.comfy.workers import WorkersConfig
 from minimax_movies.errors import ClipProbeError, QaUnavailable, ShootError, WorkerError
 from minimax_movies.qa import retry as qa_retry
 from minimax_movies.qa import vision as qa_vision
+from minimax_movies.shoot.continuity import extract_last_frame
 from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
 from minimax_movies.shoot.trim import h3_grid_length, trim_clip_to_frames
 from minimax_movies.storyboard.stills import load_sources_manifest
@@ -117,6 +118,7 @@ def run_shots(
     qa_transport: Callable[[str, dict, float], dict] | None = None,
     qa_backends: list[dict] | None = None,
     qa_frame_run: Callable[[list[str]], tuple[int, str, str]] | None = None,
+    extract_frame_fn: Callable[[Path, Path], Path] | None = None,
 ) -> dict[str, Any]:
     """Render each planned shot to shots/<shot-id>/clip.mp4 and shot.json (optionally with QA)."""
     movie = Path(movie_dir)
@@ -192,6 +194,7 @@ def run_shots(
         engine = str(shot.get("engine") or "minimax-h3-image-to-video")
         uploaded_refs: list[str] = []
         still_name: str | None = None
+        conditioning_info: dict[str, str] | None = None
         if engine == ENGINE_R2V:
             ref_paths = _character_refs_for_shot(movie, shot)
             if not ref_paths:
@@ -209,12 +212,35 @@ def run_shots(
                         shot_id,
                     ) from exc
         else:
-            still_path = movie / "storyboard" / f"{shot_id}.png"
-            if not still_path.is_file() or still_path.stat().st_size <= 0:
-                raise ShootError(
-                    f"shot {shot_id}: storyboard still missing or empty: {still_path}",
-                    shot_id,
-                )
+            continue_from = shot.get("continue_from")
+            if continue_from:
+                dep_clip = movie / "shots" / str(continue_from) / "clip.mp4"
+                if not dep_clip.is_file() or dep_clip.stat().st_size <= 0:
+                    raise ShootError(
+                        f"shot {shot_id}: continuity depends on {continue_from} clip missing: "
+                        f"{dep_clip}; render {continue_from} first",
+                        shot_id,
+                    )
+                continuity_path = shot_dir / "continuity.png"
+                extractor = extract_frame_fn or extract_last_frame
+                extractor(dep_clip, continuity_path)
+                if not continuity_path.is_file() or continuity_path.stat().st_size <= 0:
+                    raise ShootError(
+                        f"shot {shot_id}: continuity frame missing or empty: {continuity_path}",
+                        shot_id,
+                    )
+                conditioning_info = {
+                    "source": f"shots/{continue_from}/clip.mp4",
+                    "image": f"shots/{shot_id}/continuity.png",
+                }
+                still_path = continuity_path
+            else:
+                still_path = movie / "storyboard" / f"{shot_id}.png"
+                if not still_path.is_file() or still_path.stat().st_size <= 0:
+                    raise ShootError(
+                        f"shot {shot_id}: storyboard still missing or empty: {still_path}",
+                        shot_id,
+                    )
             try:
                 still_name = str(client.upload_image(still_path)["name"])
             except WorkerError as exc:
@@ -323,6 +349,8 @@ def run_shots(
                 "engine": engine,
                 "clip": clip_info,
             }
+            if conditioning_info is not None:
+                meta["conditioning"] = conditioning_info
             _atomic_write_text(meta_path, json.dumps(meta, indent=2) + "\n")
             results.append({"shot": shot_id, "status": "done", "meta": meta})
             print(f"shoot: rendered {shot_id} ({prompt_id}, {attempts} attempt(s))")
@@ -343,6 +371,8 @@ def run_shots(
             "engine": engine,
             "clip": {},
         }
+        if conditioning_info is not None:
+            meta["conditioning"] = conditioning_info
         recorded_attempts: list[dict[str, Any]] = []
         last_clip_info: dict[str, Any] = {}
 

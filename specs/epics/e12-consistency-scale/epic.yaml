@@ -1,0 +1,32 @@
+epic: e12
+title: Consistency and scale — long-form plans and cross-shot continuity
+status: done
+release: "unreleased"
+wsjf: 6.5
+wsjf_breakdown:
+  business_value: 8
+  time_criticality: 4
+  risk_reduction: 7
+  job_size: 5
+goal: >
+  Extend the pipeline beyond single 30 s films: prove and benchmark 60 s / 8-shot plans and music
+  beds, and add opt-in cross-shot continuity where each shot's first frame is the last frame of
+  its dependency clip, with fail-closed dependency handling and recorded conditioning provenance.
+stories:
+  - id: e12s01
+    title: Long-form (>30 s) planning, 60 s music bed and benchmark brief
+    status: done
+    spec: e12s01-long-form.md
+    tasks: e12s01-tasks.yaml
+    verify: "python -m pytest tests/plan/test_long_form.py tests/audio/test_music.py tests/bench/test_runner.py"
+  - id: e12s02
+    title: Cross-shot continuity — previous-frame dependency clips
+    status: done
+    spec: e12s02-continuity.md
+    tasks: e12s02-tasks.yaml
+    verify: "python -m pytest tests/shoot/test_continuity.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - a 60 s brief compiles deterministically to 8 shots and a 60 s music graph
+  - continuity plans chain shots with continue_from and the runner extracts and uploads the dependency clip's last frame, failing closed when the dependency is missing

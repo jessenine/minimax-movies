@@ -1,0 +1,84 @@
+schema_version: 1
+movie:
+  slug: long-winter-train
+  title: The Long Winter Train
+  logline: A snowbound night train carries one warm lantern across a frozen mountain
+    pass to a waiting village.
+format:
+  aspect_ratio: '16:9'
+  resolution: 1280x720
+  fps: 24
+  target_runtime_seconds: 60
+  tempo: cinematic, 5-8 seconds per shot
+story:
+  genre: gentle winter adventure
+  tone: steady, cozy, quietly tense
+  audience: general audience
+  beats:
+    beginning: A small steam train named Bramble leaves the last station before midnight,
+      carrying a single glowing lantern in its caboose.
+    middle: Bramble climbs the frozen mountain pass through drifting snow, stopping
+      to clear ice from the tracks while the lantern stays warm.
+    ending: Bramble crests the pass at dawn and rolls into the waiting village, where
+      every window lights up as the lantern arrives.
+look:
+  style: painterly 2.5D animation, soft gouache texture, snowy steam haze
+  references:
+  - Studio Ghibli winter travel warmth
+  - The Polar Express snowy palette
+  reference_files: []
+  palette: deep midnight blues and snow whites, one warm amber lantern accent
+  lighting: moonlit snow with warm lantern glow from the caboose
+  setting: a frozen mountain railway pass and a small village at dawn
+  camera_language: locked-off frames with slow tracking slides and gentle drift
+characters:
+- name: Bramble
+  role: protagonist
+  description: a knee-high steam engine with one amber headlamp
+  appearance_anchors:
+  - weathered green boiler with brass rivets
+  - single round amber headlamp
+  - small red snowplow bumper
+  - warm lantern in the caboose
+  reference_files: []
+  voice: steady, kind, speaks in short warm sentences
+  voice_sample: null
+words:
+  dialogue:
+  - speaker: Bramble
+    line: Almost dawn.
+    shot_hint: when Bramble crests the pass
+  narration: null
+  on_screen_text: []
+sound:
+  music:
+    enabled: true
+    genre: ambient winter folk
+    mood: steady, then quietly triumphant
+    instrumental: true
+    lyrics: null
+    duration_seconds: 60
+    reference_audio: null
+  ambience: steady train wheels, cold mountain wind, soft snow
+  sfx:
+  - steam whistle
+  - ice cracking off rails
+deliverable:
+  kind: short_film
+  title_cards: true
+  credits: false
+  subtitles: false
+  quality_mode: draft
+  max_shots: 8
+render:
+  engine: minimax-h3-image-to-video
+  seed: 1234
+  max_shot_seconds: 8
+confirmation:
+  confirmed_by_user: true
+  confirmed_at: '2026-12-17'
+  answered_by_default:
+  - look.palette
+  - look.lighting
+  - sound.music.duration_seconds
+  - render.seed

@@ -160,3 +160,16 @@ epics:
       - e11s01
       - e11s02
       - e11s03
+  - id: e12
+    title: Consistency and scale — long-form plans and cross-shot continuity
+    file: epics/e12-consistency-scale/epic.yaml
+    capsule_dir: epics/e12-consistency-scale
+    wsjf: 6.5
+    wsjf_breakdown:
+      business_value: 8
+      time_criticality: 4
+      risk_reduction: 7
+      job_size: 5
+    stories:
+      - e12s01
+      - e12s02

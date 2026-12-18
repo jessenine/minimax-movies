@@ -16,3 +16,5 @@ briefs:
     file: briefs/moon-cat-bakery.yaml
   - id: glacier-post-office
     file: briefs/glacier-post-office.yaml
+  - id: long-winter-train
+    file: briefs/long-winter-train.yaml

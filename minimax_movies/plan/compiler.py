@@ -250,12 +250,28 @@ def _compile_shot(
     }
 
 
-def compile_plan(brief: dict, bank: QuestionBank, check: bool = True) -> dict:
+def compile_plan(
+    brief: dict,
+    bank: QuestionBank,
+    check: bool = True,
+    *,
+    continuity: str = "independent",
+) -> dict:
     """Compile ``brief`` into a plan dict. Raises PlanError on any gap or contradiction."""
+    if continuity not in ("independent", "previous-frame"):
+        raise PlanError(
+            f"continuity must be 'independent' or 'previous-frame' (got {continuity!r})"
+        )
     if check:
         gaps = check_brief(brief, bank)
         if gaps:
             raise PlanError("brief has gaps: " + "; ".join(gaps))
+    engine_check = str((brief.get("render") or {}).get("engine") or "minimax-h3-image-to-video")
+    if continuity == "previous-frame" and engine_check == "minimax-h3-reference-to-video":
+        raise PlanError(
+            "continuity=previous-frame requires minimax-h3-image-to-video; reference-to-video "
+            "uses character reference images instead of a first frame"
+        )
 
     runtime, _max_shot, shots_needed, _max_shots = _resolve_shots_needed(brief)
     durations = _distribute_durations(runtime, shots_needed)
@@ -307,6 +323,11 @@ def compile_plan(brief: dict, bank: QuestionBank, check: bool = True) -> dict:
         )
         shots.append(shot)
 
+    if continuity == "previous-frame":
+        for index, shot in enumerate(shots):
+            if index > 0:
+                shot["continue_from"] = shots[index - 1]["id"]
+
     # map sfx to shots by keyword overlap, falling back to round-robin order
     sfx_list = [str(s) for s in (sound.get("sfx") or [])]
     for sfx_index, sfx in enumerate(sfx_list):
@@ -351,6 +372,7 @@ def compile_plan(brief: dict, bank: QuestionBank, check: bool = True) -> dict:
             "target_runtime_seconds": runtime,
         },
         "engine": engine,
+        "continuity": continuity,
         "total_duration_seconds": sum(durations),
         "shots": shots,
     }
@@ -394,6 +416,8 @@ def render_plan_md(plan: dict) -> str:
         lines.append(f"Camera: {shot['camera']}")
         references = ", ".join(shot.get("references") or []) or "none"
         lines.append(f"References: {references}")
+        if shot.get("continue_from"):
+            lines.append(f"Continuity: first frame from {shot['continue_from']} final frame")
         for line in shot["audio"].get("dialogue") or []:
             lines.append(f"Dialogue: {line.get('speaker')}: \"{line.get('line')}\"")
         for sfx in shot["audio"].get("sfx") or []:
