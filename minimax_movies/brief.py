@@ -79,6 +79,7 @@ def allowed_paths(bank: QuestionBank) -> set[str]:
         "confirmation.confirmed_by_user",
         "confirmation.confirmed_at",
         "confirmation.answered_by_default",
+        "story.shot_contracts",
     }
     for slot in bank.slots:
         allowed.add(slot.key)
@@ -361,6 +362,23 @@ def check_brief(brief: dict, bank: QuestionBank) -> list[str]:
         elif not confirmation.get("confirmed_at"):
             gaps.append("confirmation.confirmed_at is required when confirmed_by_user is true")
 
+    contracts = (brief.get("story") or {}).get("shot_contracts")
+    if contracts is not None:
+        if not isinstance(contracts, dict):
+            gaps.append("story.shot_contracts must be a mapping of shot id to contract")
+        else:
+            from minimax_movies.contracts import validate_shot_contract
+            from minimax_movies.errors import ContractError
+
+            for shot_key, contract in contracts.items():
+                if not re.match(r"^s\d{2,}$", str(shot_key)):
+                    gaps.append(f"story.shot_contracts key must look like s01 (got {shot_key!r})")
+                    continue
+                try:
+                    validate_shot_contract(contract, str(shot_key))
+                except ContractError as exc:
+                    gaps.append(str(exc))
+
     for source in brief.get("sources") or []:
         if not isinstance(source, dict):
             continue
@@ -388,6 +406,8 @@ def _walk_unknown(node: Any, path: str, structural: set[str], gaps: list[str]) -
             continue
         if child == "confirmation":
             _check_confirmation(value, child, structural, gaps)
+            continue
+        if child == "story.shot_contracts":
             continue
         if child not in structural:
             gaps.append(f"unknown key: {child}")

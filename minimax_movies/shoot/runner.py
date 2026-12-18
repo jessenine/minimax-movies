@@ -15,6 +15,7 @@ from minimax_movies.comfy.client import ComfyClient
 from minimax_movies.comfy.workers import WorkersConfig
 from minimax_movies.errors import ClipProbeError, QaUnavailable, ShootError, WorkerError
 from minimax_movies.qa import retry as qa_retry
+from minimax_movies.qa import semantic as qa_semantic
 from minimax_movies.qa import vision as qa_vision
 from minimax_movies.shoot.continuity import extract_last_frame
 from minimax_movies.shoot.h3_graph import ENGINE_R2V, build_h3_graph
@@ -482,6 +483,13 @@ def run_shots(
             try:
                 if qa_judge is not None:
                     verdict_record = qa_judge(shot_for_take, contact_abs)
+                elif isinstance(shot_for_take.get("contract"), dict):
+                    verdict_record = qa_semantic.judge_shot_contract(
+                        shot_for_take,
+                        contact_abs,
+                        backends=qa_backends,
+                        transport=qa_transport,
+                    )
                 else:
                     verdict_record = qa_vision.judge_shot(
                         shot_for_take,
@@ -498,6 +506,8 @@ def run_shots(
                         verdict_record.get("attempted_backends") or []
                     ),
                 }
+                if "checks" in verdict_record:
+                    payload["checks"] = verdict_record.get("checks")
             except QaUnavailable as exc:
                 payload = {
                     "verdict": "qa_unavailable",
@@ -506,7 +516,7 @@ def run_shots(
                     "errors": list(getattr(exc, "errors", [])),
                     "attempted_backends": list(getattr(exc, "backends", [])),
                 }
-            return {
+            attempt_result = {
                 "prompt_id": prompt_id,
                 "verdict": payload["verdict"],
                 "reason": payload["reason"],
@@ -518,6 +528,9 @@ def run_shots(
                 "clip_digest": digest,
                 "worker_attempts": work_attempts,
             }
+            if "checks" in payload:
+                attempt_result["checks"] = payload["checks"]
+            return attempt_result
 
         def on_attempt(attempt: dict[str, Any]) -> None:
             recorded_attempts.append(dict(attempt))

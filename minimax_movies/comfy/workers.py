@@ -41,6 +41,7 @@ class WorkersConfig:
     workers: dict[str, Worker]
     render_defaults: dict[str, Any]
     vision_qa: dict[str, Any]
+    video_qa: dict[str, Any] = field(default_factory=dict)
 
     @property
     def primary(self) -> Worker:
@@ -191,6 +192,9 @@ def load_workers_config(path: str | Path | None = None) -> WorkersConfig:
     vision_qa = data.get("vision_qa") or {}
     if not isinstance(vision_qa, dict):
         raise WorkerConfigError(f"vision_qa must be a mapping in {workers_path}")
+    video_qa = data.get("video_qa") or {}
+    if not isinstance(video_qa, dict):
+        raise WorkerConfigError(f"video_qa must be a mapping in {workers_path}")
 
     return WorkersConfig(
         path=workers_path,
@@ -199,4 +203,5 @@ def load_workers_config(path: str | Path | None = None) -> WorkersConfig:
         workers=workers,
         render_defaults=dict(render_defaults),
         vision_qa=dict(vision_qa),
+        video_qa=dict(video_qa),
     )

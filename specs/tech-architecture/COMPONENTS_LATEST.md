@@ -20,7 +20,9 @@ component's private helpers — data crosses as the documented files in the movi
 | `shoot/native.py` | e13s01 | Native mac-studio h3-metal client: ssh/scp argv lists, first-frame upload, FastH3 render, clip download and remote cleanup | I/O |
 | `shoot/runner.py` | e05s01/e13s02 | Dispatch each shot to ComfyUI or native h3-metal; submit/render/download; write `shot.json`; resume; retry once on worker error | I/O |
 | `shoot/clip_probe.py` | e05s01 | ffprobe a clip; compare duration (±1 frame), resolution, fps, streams against the plan | I/O |
-| `qa/vision.py` | e05s02 | Sample frames → contact sheet → vision judge chain (local DeepSeek 1214 → local Qwen4 → jix-omen Ollama) → verdict JSON; `qa_unavailable` when all backends fail | I/O |
+| `contracts.py` | e14s01 | Validate per-shot scene contracts and expand them into deterministic requirement strings | yes |
+| `qa/vision.py` | e05s02/e14s01 | Sample frames → contact sheet → legacy qa-v1 judge; dispatch contract shots to two-pass blind-observation + contract comparison (`qa-contract-v1`) with fail-closed checks | I/O |
+| `qa/video_backend.py` | e14s02 | Optional pluggable video-capable QA backend interface, disabled until configured; env-var secret and inline video_url review | I/O |
 | `qa/retry.py` | e05s02 | Retry budget from `deliverable.quality_mode` (draft 1 take, polished 3); next seed per attempt | yes |
 | `audio/music.py` | e06s02 | MiniMax Music 3 graph (encode → sampler → decode) from brief `sound.music`; write `audio/music.wav` | I/O |
 | `audio/dialogue.py` | e06s02 | Map `words.dialogue` to shots; produce/attach `shots/<id>/dialogue.wav` or mark as unavailable with a named reason | I/O |

@@ -74,6 +74,14 @@ class CapabilityError(Exception):
         super().__init__(message)
 
 
+class ContractError(Exception):
+    """A shot scene contract is missing required fields or uses unknown fields."""
+
+    def __init__(self, message: str, shot: str | None = None) -> None:
+        self.shot = shot
+        super().__init__(message)
+
+
 class StoryboardError(Exception):
     """A still could not be built or downloaded; ``shot`` names the failing shot when known."""
 

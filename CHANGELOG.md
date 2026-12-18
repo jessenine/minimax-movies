@@ -5,6 +5,15 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Semantic shot acceptance (e14): optional `story.shot_contracts` keyed by shot id attach
+  validated scene contracts (`characters`, `start_state`, `required_events`, `end_state`,
+  `forbidden`) to plan shots. Shots with contracts use two-pass contract QA
+  (`qa-contract-v1`): blind observation with no prompt/action/contract, then strict-JSON
+  comparison with one pass/fail/uncertain evidence check per requirement; any fail or uncertain
+  rejects the shot and checks are recorded in `shot.json`. Shots without contracts keep legacy
+  `qa-v1`. Also adds the optional `video_qa` OpenAI-compatible video backend interface (disabled
+  by default, secret via env-var name) and removes look palette/style prompt metadata from title
+  and credits cards.
 - Native mac-studio h3-metal shoot backend: `config/workers.yaml` selects `mac-studio`
   (`kind: h3-metal`) via `worker_policy.shot_worker`; `H3MetalClient` runs FastH3 over ssh/scp with
   first-frame upload, geometry validation, clip download and remote job cleanup. `run_shots` and the

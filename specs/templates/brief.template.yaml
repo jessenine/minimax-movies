@@ -26,6 +26,13 @@ format: {}
 
 story:
   beats: {}
+#  shot_contracts: {}           # optional semantic QA contracts keyed by shot id (s01, s02...)
+#    s01:
+#      characters: [{name: "Pip", count: 1, appearance: "cream shell, one amber eye"}]
+#      start_state: {tank: "empty"}
+#      required_events: ["Pip wakes beside a single dry sprout"]
+#      end_state: {sprout: "dry"}
+#      forbidden: ["additional robots", "plants growing from Pip"]
 #  genre: "gentle sci-fi fable"
 #  tone: "warm, melancholy, hopeful"
 #  audience: "general audience"

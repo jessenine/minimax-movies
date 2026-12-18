@@ -1,0 +1,17 @@
+story: e14s01
+story_id: e14s01
+epic: e14
+title: Scene contracts and evidence-based contract QA
+status: passing
+spec: e14s01-contract-qa.md
+tasks:
+  - id: t01
+    title: Contract schema validation in brief/plan and requirement expansion
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/plan/test_contracts.py
+  - id: t02
+    title: Two-pass blind observation and contract comparison QA with fail-closed checks
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/qa/test_semantic_contract.py tests/shoot/test_native_backend.py

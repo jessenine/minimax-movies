@@ -57,6 +57,8 @@ def run_with_retries(
             "clip_digest": result.get("clip_digest"),
             "worker_attempts": int(result.get("worker_attempts") or 1),
         }
+        if "checks" in result:
+            attempt["checks"] = result.get("checks")
         attempts.append(attempt)
         if on_attempt is not None:
             on_attempt(attempt)

@@ -1,0 +1,12 @@
+story: e14s03
+story_id: e14s03
+epic: e14
+title: Keep prompt look metadata off title cards
+status: passing
+spec: e14s03-title-card.md
+tasks:
+  - id: t01
+    title: Title/credits cards audience-facing text only with regression assertions
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/assemble/test_title_card.py

@@ -323,6 +323,24 @@ def compile_plan(
         )
         shots.append(shot)
 
+    shot_contracts = (brief.get("story") or {}).get("shot_contracts")
+    if shot_contracts is not None:
+        if not isinstance(shot_contracts, dict):
+            raise PlanError("story.shot_contracts must be a mapping of shot id to contract")
+        from minimax_movies.contracts import validate_shot_contract
+        from minimax_movies.errors import ContractError
+
+        shot_ids = {str(s["id"]) for s in shots}
+        for contract_key, contract in shot_contracts.items():
+            key = str(contract_key)
+            if key not in shot_ids:
+                raise PlanError(f"story.shot_contracts references unknown shot {key!r}")
+            try:
+                normalized = validate_shot_contract(contract, key)
+            except ContractError as exc:
+                raise PlanError(str(exc), key) from exc
+            shots[int(key[1:]) - 1]["contract"] = normalized
+
     if continuity == "previous-frame":
         for index, shot in enumerate(shots):
             if index > 0:

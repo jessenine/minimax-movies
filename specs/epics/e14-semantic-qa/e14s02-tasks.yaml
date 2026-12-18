@@ -1,0 +1,12 @@
+story: e14s02
+story_id: e14s02
+epic: e14
+title: Pluggable video-capable QA backend interface (disabled by default)
+status: passing
+spec: e14s02-video-backend.md
+tasks:
+  - id: t01
+    title: Video QA config validation and review request transport with env-var secret
+    status: passing
+    risk: P2
+    verify: python -m pytest tests/qa/test_video_backend.py tests/worker/test_workers_config.py

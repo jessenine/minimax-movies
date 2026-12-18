@@ -186,3 +186,17 @@ epics:
     stories:
       - e13s01
       - e13s02
+  - id: e14
+    title: Semantic shot acceptance and delivery hygiene
+    file: epics/e14-semantic-qa/epic.yaml
+    capsule_dir: epics/e14-semantic-qa
+    wsjf: 8.0
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 8
+      risk_reduction: 9
+      job_size: 5
+    stories:
+      - e14s01
+      - e14s02
+      - e14s03

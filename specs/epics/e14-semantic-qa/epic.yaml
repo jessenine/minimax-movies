@@ -1,0 +1,43 @@
+epic: e14
+title: Semantic shot acceptance and delivery hygiene
+status: done
+release: "unreleased"
+wsjf: 8.0
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 8
+  risk_reduction: 9
+  job_size: 5
+goal: >
+  Replace permissive binary shot QA with machine-readable per-shot scene contracts and an
+  evidence-based two-pass protocol (blind observation, then contract comparison with pass/fail/
+  uncertain checks that fail closed on any critical failure). Keep local image-only vision lanes
+  as the default frame-sequence gate, add a pluggable video-capable QA backend interface that stays
+  disabled until configured with an env-var secret, and remove production look metadata from title
+  cards.
+stories:
+  - id: e14s01
+    title: Scene contracts and evidence-based contract QA
+    status: done
+    spec: e14s01-contract-qa.md
+    tasks: e14s01-tasks.yaml
+    verify: "python -m pytest tests/plan/test_contracts.py tests/qa/test_semantic_contract.py tests/shoot/test_native_backend.py"
+  - id: e14s02
+    title: Pluggable video-capable QA backend interface (disabled by default)
+    status: done
+    spec: e14s02-video-backend.md
+    tasks: e14s02-tasks.yaml
+    verify: "python -m pytest tests/qa/test_video_backend.py tests/worker/test_workers_config.py"
+  - id: e14s03
+    title: Keep prompt look metadata off title cards
+    status: done
+    spec: e14s03-title-card.md
+    tasks: e14s03-tasks.yaml
+    verify: "python -m pytest tests/assemble/test_title_card.py"
+acceptance:
+  - every task verify command exits 0
+  - python -m pytest passes in full
+  - shots with contracts run blind observation then contract comparison and reject fail or uncertain critical checks
+  - legacy qa-v1 remains for shots without a contract and explicit injected qa_judge still works
+  - video_qa is disabled by default, requires api_key_env and never stores a secret
+  - title and credits cards contain no look.palette or look.style prompt text

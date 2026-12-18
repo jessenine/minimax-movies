@@ -254,6 +254,71 @@ def test_native_qa_path_passes_and_records_native_prompt_id(movie_dir):
     assert meta["qa"]["attempts"][0]["prompt_id"] == "native-s01-1234"
 
 
+def test_native_contract_qa_uses_blind_observation_and_records_checks(movie_dir):
+    cfg = load_workers_config()
+    plan = _plan(movie_dir)
+    contract = {
+        "characters": [{"name": "Pip", "count": 1}],
+        "required_events": ["Pip approaches the cracked condenser"],
+        "forbidden": ["additional robots"],
+    }
+    plan["shots"][0]["contract"] = contract
+    _write_plan(movie_dir, plan)
+    fake = FakeNative()
+    from minimax_movies.contracts import contract_requirements
+
+    requirements = contract_requirements(contract)
+    prompts = []
+
+    def qa_transport(url, payload, timeout):
+        text = payload["messages"][0]["content"][0]["text"]
+        prompts.append(text)
+        if "Blind clip observation" in text:
+            content = json.dumps({
+                "characters": [{"description": "one egg-shaped robot", "count": 1}],
+                "objects": ["trowel"],
+                "actions": ["0-2s robot looks at a pipe"],
+                "start_state": "dry",
+                "end_state": "still dry",
+                "anomalies": [],
+            })
+        else:
+            checks = [
+                {"requirement": req, "result": "pass", "evidence": "0-2s visible"}
+                for req in requirements
+            ]
+            content = json.dumps({"shot_id": "s01", "checks": checks, "reason": "matches"})
+        return {"choices": [{"message": {"content": content}}]}
+
+    def frame_run(paths):
+        rel = "shots/s01/qa-contact-sheet.png"
+        p = movie_dir / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(tiny_png(8, 4))
+        return 0, rel, rel
+
+    result = run_shots(
+        movie_dir,
+        None,
+        cfg,
+        only="s01",
+        qa=True,
+        clip_probe_fn=_probe,
+        native_client=fake,
+        qa_frame_run=frame_run,
+        qa_transport=qa_transport,
+    )
+    assert result["shots"][0]["status"] == "done"
+    meta = _meta(movie_dir, "s01")
+    assert meta["qa"]["status"] == "passed"
+    assert meta["qa"]["attempts"][0]["backend"] == "local-deepseek-1214"
+    assert len(meta["qa"]["attempts"][0]["checks"]) == len(requirements)
+    assert len(prompts) == 2
+    assert "Blind clip observation" in prompts[0]
+    assert plan["shots"][0]["prompt"] not in prompts[0]
+    assert "Semantic shot contract comparison" in prompts[1]
+
+
 def test_native_rejects_reference_to_video_engine(movie_dir):
     cfg = load_workers_config()
     plan = _plan(movie_dir)

@@ -152,3 +152,10 @@ vision_qa:
         after idle reloads it. Box sleeps ~00:30-06:30.
   verdict_format: "JSON object: {\"verdict\": \"pass\"|\"fail\", \"reason\": \"...\"}"
   frames_per_contact_sheet: 5
+
+# Optional video-capable QA backend (hybrid semantic QA). Disabled by default: local vision
+# lanes are image-only. Configure an OpenAI-compatible video endpoint here and put its secret
+# in the env var named by api_key_env; the secret never lives in this file.
+video_qa:
+  enabled: false
+  backends: []

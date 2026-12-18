@@ -16,6 +16,7 @@ epics:
   e11: done
   e12: done
   e13: done
+  e14: done
 stories:
   e01s01:
     status: done
@@ -109,6 +110,18 @@ stories:
     status: done
     epic: e13
     title: Shoot runner native backend integration with conditioning and QA
+  e14s01:
+    status: done
+    epic: e14
+    title: Scene contracts and evidence-based contract QA
+  e14s02:
+    status: done
+    epic: e14
+    title: Pluggable video-capable QA backend interface (disabled by default)
+  e14s03:
+    status: done
+    epic: e14
+    title: Keep prompt look metadata off title cards
 development_status:
   e01s01: done
   e01s02: done
@@ -133,3 +146,6 @@ development_status:
   e12s02: done
   e13s01: done
   e13s02: done
+  e14s01: done
+  e14s02: done
+  e14s03: done
