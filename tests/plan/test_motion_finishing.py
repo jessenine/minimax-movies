@@ -49,8 +49,8 @@ def test_motion_contract_validates_and_builds_prompt_clause():
     contract = validate_motion_contract(_motion(), "s01")
     clause = motion_contract_clause(contract)
     assert "rigid_head_hand_puppet" in clause
-    assert "the mouth never opens" in clause
-    assert "the eyes never blink" in clause
+    assert "rigid painted closed-lip surface" in clause
+    assert "eyes remain fixed and open" in clause
     assert "whole-body pivot is allowed" in clause
     assert "6.5" in clause and "1.5" in clause
     assert "sign_text: allowed none" in clause and "preserve text" in clause
@@ -81,13 +81,13 @@ def test_brief_and_plan_attach_motion_contract_and_prompt_constraints():
     plan = compile_plan(brief, load_question_bank())
     shot = plan["shots"][1]
     assert shot["motion_contract"]["character_type"] == "rigid_head_hand_puppet"
-    assert "the mouth never opens" in shot["prompt"]
-    assert "the mouth never opens" in shot["motion"]
+    assert "rigid painted closed-lip surface" in shot["prompt"]
+    assert "rigid painted closed-lip surface" in shot["motion"]
     assert plan["emotional_curve"][1]["seconds"] == 4
     assert plan["finishing"]["freeze"]["at_seconds"] == 6.5
     assert plan["qa_gates"] == ["reference", "motion", "emotion", "voice"]
     positive, _negative = build_still_prompt(shot, brief)
-    assert "the mouth never opens" in positive
+    assert "rigid painted closed-lip surface" in positive
 
 
 def test_brief_and_plan_reject_bad_motion_curve_and_finishing():
