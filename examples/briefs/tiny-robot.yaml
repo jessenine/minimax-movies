@@ -50,6 +50,12 @@ characters:
       - "squeaky red wheel"
       - "small trowel hand"
     reference_files: []
+    proportions: "palm-sized; single rounded body on one squeaky red wheel, one round amber eye lens, one small trowel arm"
+    forbidden_anatomy:
+      - "humanoid arms and legs"
+      - "more than one copy of Pip"
+      - "extra eyes or wheels"
+    required_views: [front, side]
     voice: "soft, curious, speaks in three-word sentences"
     voice_sample: null
 

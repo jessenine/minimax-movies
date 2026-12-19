@@ -34,6 +34,9 @@ decisions:
   - id: D-10
     decision: Dialogue uses local mac-studio say TTS stems, generated native clip audio is muted by default, and final-MP4 Vosk ASR with expected-line grammar verifies line presence and shot-window timing
     ref: specs/epics/e16-audio-stems-asr/e16s02-asr-verification.md
+  - id: D-11
+    decision: Locked generation requires a ready character reference package (proportions, forbidden anatomy, front/side views with sha256-validated refs) and passes adjacent-still sequence-qa-v1 continuity QA before motion rendering
+    ref: specs/epics/e18-continuity-lock/epic.yaml
 workspace_facts:
   - Repo lives at Y:/minimax-movies on the Y: SMB share; bigpowers init EPERMs so scripts/ is copied and refreshed with sync-scripts.sh.
   - Skadoosh (this box) has Python 3.14.6, pytest 9.1.1, PyYAML, ffmpeg/ffprobe 8.1.2.
@@ -48,12 +51,13 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: option-2-continuity-character-locking-decision
+  id: legacy-movie-reference-views-and-re-render-decision
   action: >-
-    e16 (TTS stems, muted native audio, ASR timing) and e17 (exact 16:9 delivery framing and
-    expected-line ASR grammar) are done; the legacy tiny-robot-mars cut is re-assembled at 1280x720
-    with clean TTS dialogue and passing ASR. Remaining open workstream: continuity / character-
-    reference locking (storyboard-sequence QA plus a character reference package with views,
-    proportions and forbidden anatomy before generation). Awaiting owner decision on scope.
-  command: "python -m minimax_movies status movies/tiny-robot-mars && python -m pytest -q"
-  pass_criterion: status lists all shots assembled and full pytest passes
+    e18 character reference locking and storyboard sequence QA are done. The legacy
+    tiny-robot-mars movie has no Pip reference images or explicit forbidden anatomy, so
+    `references` fails closed (missing front/side views and forbidden_anatomy). Next requires an
+    owner decision: supply/generate Pip front+side reference views (and add shot_contracts) and
+    decide whether to re-render the flawed visual shots; alternatively add contracts/reference
+    fixture without a live re-render.
+  command: "python -m minimax_movies references movies/tiny-robot-mars"
+  pass_criterion: references exits 0 with a ready Pip package (after owner supplies reference views)

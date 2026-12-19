@@ -1,0 +1,37 @@
+epic: e18
+title: Character reference locking and storyboard sequence continuity QA
+status: done
+release: "unreleased"
+wsjf: 8.4
+wsjf_breakdown:
+  business_value: 9
+  time_criticality: 7
+  risk_reduction: 9
+  job_size: 4
+goal: >
+  Lock character appearance before spending motion render time: build a deterministic character
+  reference package (proportions, forbidden anatomy, required reference views validated against
+  the sources manifest) that fails closed when incomplete, and run adjacent-storyboard sequence
+  QA with strict JSON continuity checks so identity drift, forbidden anatomy and state resets
+  are caught at the storyboard gate instead of inside finished clips.
+stories:
+  - id: e18s01
+    title: Character reference packages — views, proportions, forbidden anatomy and lock gate
+    status: done
+    spec: e18s01-character-reference-package.md
+    tasks: e18s01-tasks.yaml
+    verify: "python -m pytest tests/characters/test_reference_package.py tests/storyboard/test_continuity_lock.py"
+  - id: e18s02
+    title: Storyboard sequence continuity QA across adjacent stills
+    status: done
+    spec: e18s02-storyboard-sequence-qa.md
+    tasks: e18s02-tasks.yaml
+    verify: "python -m pytest tests/qa/test_sequence.py tests/storyboard/test_continuity_lock.py"
+acceptance:
+  - optional characters[].proportions, characters[].forbidden_anatomy and characters[].required_views are accepted and validated by brief check
+  - characters/reference.py classifies front/side/back/three_quarter/detail reference views, validates ingested character_ref image files and sha256 digests, merges explicit and contract-forbidden anatomy, and writes references/packages.json with fail-closed gaps
+  - python -m minimax_movies references <movie> reports gaps and exits 1 when incomplete, or writes a ready package and exits 0
+  - storyboard --continuity-lock requires a ready package before probing/rendering any still, adds character proportions to the positive prompt and forbidden anatomy to the negative prompt, and records character_lock in the manifest
+  - storyboard sequence QA compares every adjacent still pair with strict JSON checks for character consistency, forbidden anatomy, contract end->start state continuity and setting/palette/lighting continuity; fail/uncertain/malformed/unavailable replies fail closed and storyboard/sequence_report.json records the evidence
+  - manifest sequence_qa records status/pairs/failures/backends; a failed sequence QA writes the manifest and report then raises QaError
+  - full pytest and all planning gates pass

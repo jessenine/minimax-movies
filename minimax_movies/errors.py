@@ -74,6 +74,15 @@ class CapabilityError(Exception):
         super().__init__(message)
 
 
+class CharacterLockError(Exception):
+    """A character reference package is incomplete or invalid for locked generation."""
+
+    def __init__(self, message: str, *, gaps: list[str] | None = None, file: str | None = None) -> None:
+        self.gaps = list(gaps or [])
+        self.file = file
+        super().__init__(message)
+
+
 class ContractError(Exception):
     """A shot scene contract is missing required fields or uses unknown fields."""
 

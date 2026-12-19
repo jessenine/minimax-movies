@@ -98,7 +98,8 @@ All commands run from the repo root. `python` on this box is 3.14; `ffmpeg`/`ffp
 | Brief gate | `python -m minimax_movies brief check movies/<slug>/brief.yaml` |
 | Plan | `python -m minimax_movies plan movies/<slug> [--continuity previous-frame]` |
 | Worker doctor (live) | `python -m minimax_movies doctor --live` |
-| Storyboard stills | `python -m minimax_movies storyboard movies/<slug>` |
+| Character reference lock check | `python -m minimax_movies references movies/<slug>` |
+| Storyboard stills | `python -m minimax_movies storyboard movies/<slug>` (`--continuity-lock` for package preflight + sequence QA) |
 | Shoot (render clips) | `python -m minimax_movies shoot movies/<slug>` |
 | Music / dialogue | `python -m minimax_movies music movies/<slug>` |
 | Assemble cut | `python -m minimax_movies assemble movies/<slug>` |

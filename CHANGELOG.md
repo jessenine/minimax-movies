@@ -5,6 +5,15 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Character reference locking and storyboard sequence QA (e18): brief characters accept optional
+  `proportions`, `forbidden_anatomy` and `required_views`; `minimax_movies references <movie>`
+  builds/validates `references/packages.json` (classified front/side/back/three_quarter/detail
+  views, source sha256 checks, explicit + contract-forbidden anatomy) and exits 1 with gaps until
+  ready. `storyboard --continuity-lock` refuses to probe/render without a ready package, adds
+  proportions/forbidden anatomy to still prompts, then runs adjacent-still `sequence-qa-v1` QA
+  (character consistency, forbidden anatomy, contract end->start state continuity, look
+  continuity) with strict JSON evidence, `storyboard/sequence_report.json` and fail-closed
+  manifest `sequence_qa` status.
 - Exact-aspect delivery framing (e17): plan format records both the 32-grid render resolution
   (`resolution`) and `delivery_resolution` (e.g. 1280x704 render -> 1280x720 delivery for a 16:9
   request); assembly letterboxes clips/cards to the exact delivery frame, derives it for legacy

@@ -29,7 +29,7 @@ from minimax_movies.comfy.capability import probe_capabilities
 from minimax_movies.comfy.client import ComfyClient
 from minimax_movies.comfy.router import queue_depth, route_for_config
 from minimax_movies.comfy.workers import WorkersConfig
-from minimax_movies.errors import CapabilityError, StoryboardError, WorkerError
+from minimax_movies.errors import CapabilityError, CharacterLockError, QaError, StoryboardError, WorkerError
 from minimax_movies.plan.compiler import PlanError
 
 NEGATIVE_PROMPT = (
@@ -70,19 +70,29 @@ def build_still_prompt(shot: dict, brief: dict) -> tuple[str, str]:
             shot_id,
         )
 
-    anchors_by_character = {
-        str(c.get("name")): [str(a) for a in (c.get("appearance_anchors") or [])]
+    characters_by_name = {
+        str(c.get("name")): c
         for c in (brief.get("characters") or [])
         if isinstance(c, dict) and c.get("name")
     }
     anchor_clauses: list[str] = []
+    proportion_clauses: list[str] = []
+    forbidden_terms: list[str] = []
     for name in shot.get("references") or []:
         key = str(name)
-        if key not in anchors_by_character:
+        if key not in characters_by_name:
             raise PlanError(f"shot {shot_id}: unknown character '{key}' referenced", shot_id)
-        anchors = anchors_by_character[key]
+        character = characters_by_name[key]
+        anchors = [str(a) for a in (character.get("appearance_anchors") or [])]
         if anchors:
             anchor_clauses.append(f"{key}: {', '.join(anchors)}")
+        proportions = str(character.get("proportions") or "").strip()
+        if proportions:
+            proportion_clauses.append(f"{key}: {proportions}")
+        for term in character.get("forbidden_anatomy") or []:
+            term_text = str(term).strip()
+            if term_text and term_text not in forbidden_terms:
+                forbidden_terms.append(term_text)
 
     parts = [style, f"Setting: {setting}", f"Lighting: {lighting}", f"Palette: {palette}"]
     parts.append(f"Action: {action}")
@@ -90,8 +100,13 @@ def build_still_prompt(shot: dict, brief: dict) -> tuple[str, str]:
         parts.append(f"Camera: {camera}")
     if anchor_clauses:
         parts.append("Character anchors: " + "; ".join(anchor_clauses))
+    if proportion_clauses:
+        parts.append("Character proportions: " + "; ".join(proportion_clauses))
     positive = ". ".join(part.rstrip(".") for part in parts if part.strip()) + "."
-    return positive, NEGATIVE_PROMPT
+    negative = NEGATIVE_PROMPT
+    if forbidden_terms:
+        negative = negative + ", " + ", ".join(forbidden_terms)
+    return positive, negative
 
 
 def load_sources_manifest(movie_dir: Path) -> list[dict[str, Any]]:
@@ -344,6 +359,8 @@ def run_storyboard(
     *,
     force: bool = False,
     overflow_client: ComfyClient | None = None,
+    continuity_lock: bool = False,
+    sequence_judge: Any | None = None,
 ) -> dict[str, Any]:
     """Render every still in plan.yaml into storyboard/<shot-id>.png plus manifest + sheet."""
     movie = Path(movie_dir)
@@ -357,6 +374,12 @@ def run_storyboard(
     if not isinstance(plan, dict):
         raise StoryboardError(f"plan.yaml in {movie} must be a mapping")
     brief = load_brief(brief_path)
+
+    character_lock: dict[str, Any] | None = None
+    if continuity_lock:
+        from minimax_movies.characters.reference import require_ready_packages
+
+        character_lock = require_ready_packages(movie)
 
     cap_path = movie / CAPABILITIES_NAME
     if cap_path.is_file():
@@ -532,6 +555,12 @@ def run_storyboard(
     sheet_path = story_dir / CONTACT_SHEET_NAME
     make_contact_sheet(ordered_stills, sheet_path)
 
+    sequence_qa: dict[str, Any] | None = None
+    if continuity_lock:
+        from minimax_movies.qa.sequence import run_sequence_qa
+
+        sequence_qa = run_sequence_qa(movie, judge=sequence_judge, raise_on_fail=False)
+
     manifest = {
         "schema_version": 1,
         "movie": slug,
@@ -550,11 +579,29 @@ def run_storyboard(
             "digest": _sha256(sheet_path.read_bytes()),
         },
     }
+    if character_lock is not None:
+        manifest["character_lock"] = {
+            "file": character_lock.get("file", "references/packages.json"),
+            "ready": bool(character_lock.get("ready")),
+            "characters": list((character_lock.get("characters") or {}).keys()),
+        }
+    if sequence_qa is not None:
+        manifest["sequence_qa"] = {
+            "file": sequence_qa.get("file", "storyboard/sequence_report.json"),
+            "status": sequence_qa.get("status"),
+            "pairs": len(sequence_qa.get("pairs") or []),
+            "failures": sequence_qa.get("failures") or [],
+            "backends": sequence_qa.get("backends") or [],
+        }
     _atomic_write_text(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     print(
         f"storyboard: wrote {manifest_path} "
         f"({rendered} rendered, {skipped} skipped, contact sheet {sheet_path.name})"
     )
+    if sequence_qa is not None and sequence_qa.get("status") != "passed":
+        raise QaError(
+            "storyboard sequence QA failed: " + "; ".join(sequence_qa.get("failures") or [])
+        )
     return manifest
 
 

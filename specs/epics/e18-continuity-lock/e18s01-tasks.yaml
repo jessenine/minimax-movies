@@ -1,0 +1,17 @@
+story: e18s01
+story_id: e18s01
+epic: e18
+title: Character reference packages — views, proportions, forbidden anatomy and lock gate
+status: passing
+spec: e18s01-character-reference-package.md
+tasks:
+  - id: t01
+    title: Character lock brief fields, validation, view classification and reference package builder
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/characters/test_reference_package.py
+  - id: t02
+    title: Prompt lock clauses and storyboard preflight gate before probing/rendering
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/storyboard/test_continuity_lock.py

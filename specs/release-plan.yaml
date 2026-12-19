@@ -238,3 +238,16 @@ epics:
     stories:
       - e17s01
       - e17s02
+  - id: e18
+    title: Character reference locking and storyboard sequence continuity QA
+    file: epics/e18-continuity-lock/epic.yaml
+    capsule_dir: epics/e18-continuity-lock
+    wsjf: 8.4
+    wsjf_breakdown:
+      business_value: 9
+      time_criticality: 7
+      risk_reduction: 9
+      job_size: 4
+    stories:
+      - e18s01
+      - e18s02

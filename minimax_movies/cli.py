@@ -13,6 +13,7 @@ from minimax_movies.errors import (
     AudioError,
     BenchError,
     CapabilityError,
+    CharacterLockError,
     ClipProbeError,
     QaError,
     QaUnavailable,
@@ -67,6 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_anchors.add_argument("character", help="character name")
     p_anchors.add_argument("--accept", action="store_true", help="write the proposed anchors to the brief")
 
+    references = sub.add_parser("references", help="build and validate character reference packages")
+    references.add_argument("movie_dir", help="movie folder containing brief.yaml and sources/")
+
     plan_parser = sub.add_parser("plan", help="compile a confirmed brief into plan.yaml + plan.md")
     plan_parser.add_argument("target", help="movie folder with brief.yaml, or a brief.yaml file with --out-dir")
     plan_parser.add_argument("--out-dir", help="output folder for a standalone brief (plan.yaml, plan.md)")
@@ -89,6 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     storyboard.add_argument("--force", action="store_true", help="re-render stills even when digest matches manifest")
     storyboard.add_argument("--url", default=None, help="override the primary worker URL (for tests)")
     storyboard.add_argument("--overflow-url", default=None, help="override the overflow worker URL (for tests)")
+    storyboard.add_argument(
+        "--continuity-lock",
+        action="store_true",
+        help="require ready character reference packages before rendering and run sequence QA after",
+    )
 
     shoot = sub.add_parser("shoot", help="render MiniMax H3 shot clips from the plan")
     shoot.add_argument("movie_dir", help="movie folder containing plan.yaml, storyboard/ and capabilities.json")
@@ -421,6 +430,21 @@ def _doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+def _references(args: argparse.Namespace) -> int:
+    from minimax_movies.characters.reference import build_character_packages
+
+    package = build_character_packages(args.movie_dir, write=True)
+    if not package["ready"]:
+        gaps = package.get("gaps") or []
+        print("references check failed:")
+        for gap in gaps:
+            print(f"  - {gap}")
+        return 1
+    names = ", ".join((package.get("characters") or {}).keys())
+    print(f"references check: ok ({names}) -> {package.get('file')}")
+    return 0
+
+
 def _storyboard(args: argparse.Namespace) -> int:
     from minimax_movies.comfy.client import ComfyClient
     from minimax_movies.comfy.workers import load_workers_config
@@ -435,7 +459,12 @@ def _storyboard(args: argparse.Namespace) -> int:
         overflow_url = (args.overflow_url or cfg.overflow.base_url).rstrip("/")
         overflow_client = ComfyClient(overflow_url, timeout=2.0, retry=0)
     manifest = run_storyboard(
-        args.movie_dir, client, cfg, force=args.force, overflow_client=overflow_client
+        args.movie_dir,
+        client,
+        cfg,
+        force=args.force,
+        overflow_client=overflow_client,
+        continuity_lock=bool(getattr(args, "continuity_lock", False)),
     )
     print(
         f"storyboard: {len(manifest['shots'])} shots ready in "
@@ -600,6 +629,8 @@ def main(argv: list[str] | None = None) -> int:
             return _brief(args)
         if args.command == "sources":
             return _sources(args)
+        if args.command == "references":
+            return _references(args)
         if args.command == "plan":
             return _plan(args)
         if args.command == "doctor":
@@ -630,6 +661,7 @@ def main(argv: list[str] | None = None) -> int:
         PlanError,
         WorkerError,
         CapabilityError,
+        CharacterLockError,
         StoryboardError,
         ShootError,
         ClipProbeError,

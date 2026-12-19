@@ -71,6 +71,26 @@ ASR verification biases Vosk with the expected dialogue lines via `MINIMAX_ASR_G
 lowercase word phrases), records the grammar in manifest `asr`, and filters `[unk]`. Without this
 bias the small English model can mishear a clean line such as "seed" as "see" under music.
 
+## Character reference locking and sequence QA
+
+Before locked generation, `brief.yaml` characters may declare `proportions`,
+`forbidden_anatomy` and `required_views` (default `front`, `side`). Ingest character reference
+images with view tokens in their filenames (`pip-front.png`, `pip-side.png`, `pip-back.png`,
+`pip-three-quarter.png`) so the sources manifest records `role: character_ref`, `character: Pip`
+and sha256 digests. Then:
+
+```bash
+python -m minimax_movies references movies/<slug>
+# exits 1 printing gaps until the package is ready; writes references/packages.json
+python -m minimax_movies storyboard movies/<slug> --continuity-lock
+# refuses before probing/rendering unless packages are ready; runs sequence-qa-v1 after
+```
+
+Sequence QA compares adjacent stills for character consistency, forbidden anatomy, contract
+end-state -> next start-state continuity and setting/palette/lighting continuity. Fail, uncertain,
+malformed or unavailable judge responses fail closed; evidence is written to
+`storyboard/sequence_report.json` and mirrored in `storyboard/manifest.json` `sequence_qa`.
+
 ## Delivery framing
 
 MiniMax H3 renders on a 32 px grid, so a 1280x720 16:9 request renders as 1280x704. The plan keeps

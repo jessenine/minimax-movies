@@ -1,0 +1,17 @@
+story: e18s02
+story_id: e18s02
+epic: e18
+title: Storyboard sequence continuity QA across adjacent stills
+status: passing
+spec: e18s02-storyboard-sequence-qa.md
+tasks:
+  - id: t01
+    title: Pair requirements, strict JSON parser, report writing and fail-closed run_sequence_qa
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/qa/test_sequence.py
+  - id: t02
+    title: storyboard --continuity-lock preflight, manifest/report integration and QaError gate
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/storyboard/test_continuity_lock.py

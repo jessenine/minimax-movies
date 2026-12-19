@@ -80,6 +80,9 @@ def allowed_paths(bank: QuestionBank) -> set[str]:
         "confirmation.confirmed_at",
         "confirmation.answered_by_default",
         "story.shot_contracts",
+        "characters[].proportions",
+        "characters[].forbidden_anatomy",
+        "characters[].required_views",
     }
     for slot in bank.slots:
         allowed.add(slot.key)
@@ -322,6 +325,38 @@ def check_brief(brief: dict, bank: QuestionBank) -> list[str]:
 
     structural = structural_paths(bank)
     _walk_unknown(brief, "", structural, gaps)
+
+    characters = brief.get("characters")
+    if isinstance(characters, list):
+        for index, character in enumerate(characters):
+            if not isinstance(character, dict):
+                continue
+            label = f"characters[{index}]"
+            name = str(character.get("name") or label)
+            if "proportions" in character:
+                props = character.get("proportions")
+                if not isinstance(props, str) or not props.strip():
+                    gaps.append(f"characters.{name}.proportions must be a non-empty string")
+            if "forbidden_anatomy" in character:
+                forbidden = character.get("forbidden_anatomy")
+                if (
+                    not isinstance(forbidden, list)
+                    or not forbidden
+                    or not all(isinstance(x, str) and x.strip() for x in forbidden)
+                ):
+                    gaps.append(
+                        f"characters.{name}.forbidden_anatomy must be a non-empty list of strings"
+                    )
+            if "required_views" in character:
+                views = character.get("required_views")
+                if (
+                    not isinstance(views, list)
+                    or not views
+                    or not all(isinstance(x, str) and x.strip() for x in views)
+                ):
+                    gaps.append(
+                        f"characters.{name}.required_views must be a non-empty list of strings"
+                    )
 
     for slot in bank.slots:
         if not bank.is_active(slot, brief):

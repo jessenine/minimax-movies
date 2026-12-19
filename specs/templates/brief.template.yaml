@@ -56,6 +56,9 @@ characters: []
 #    description: "a palm-sized garden robot with one squeaky wheel"
 #    appearance_anchors: ["chipped cream-white shell", "single round amber eye lens"]
 #    reference_files: []       # local paths or http(s) links to character images
+#    proportions: "palm-sized; single rounded body on one wheel"  # optional character-lock proportions
+#    forbidden_anatomy: ["humanoid arms and legs", "extra copies"]  # optional character-lock bans
+#    required_views: [front, side]  # optional views required by `references` lock (front|side|back|three_quarter|detail)
 #    voice: "soft, curious, speaks in three-word sentences"
 #    voice_sample: null        # local audio path or http(s) link
 
