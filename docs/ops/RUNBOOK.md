@@ -94,6 +94,10 @@ disable the `asr` section (`enabled: false`) only when ASR is not wanted.
 ASR verification biases Vosk with the expected dialogue lines via `MINIMAX_ASR_GRAMMAR` (normalized
 lowercase word phrases), records the grammar in manifest `asr`, and filters `[unk]`. Without this
 bias the small English model can mishear a clean line such as "seed" as "see" under music.
+If an expected proper name is absent from the small model's vocabulary (e.g. `fairchilde` vs
+`fairchild`), the helper resolves a trailing-e lexicon variant via `vosk_model_find_word` before
+building the grammar, and the verifier compares trailing-e-normalized tokens (length >= 5)
+without relaxing word order or timing checks.
 
 ## Character reference locking and sequence QA
 

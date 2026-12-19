@@ -263,3 +263,15 @@ epics:
       job_size: 2
     stories:
       - e19s01
+  - id: e20
+    title: ASR expected-line lexicon aliases for trailing silent-e proper names
+    file: epics/e20-asr-lexicon-aliases/epic.yaml
+    capsule_dir: epics/e20-asr-lexicon-aliases
+    wsjf: 8.2
+    wsjf_breakdown:
+      business_value: 8
+      time_criticality: 9
+      risk_reduction: 8
+      job_size: 2
+    stories:
+      - e20s01

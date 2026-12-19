@@ -1,0 +1,29 @@
+epic: e20
+title: ASR expected-line lexicon aliases for trailing silent-e proper names
+status: done
+release: "unreleased"
+wsjf: 8.2
+wsjf_breakdown:
+  business_value: 8
+  time_criticality: 9
+  risk_reduction: 8
+  job_size: 2
+goal: >
+  Keep expected-line ASR verification strict while handling Vosk grammar vocabulary limits for
+  proper names such as Fairchilde/Fairchild: the Vosk helper maps an out-of-vocabulary trailing-e
+  word to its lexicon form when that form is in the model vocabulary, and the verifier compares
+  trailing-e-normalized tokens so a genuinely spoken expected line passes without weakening
+  missing/extra-word or timing checks.
+stories:
+  - id: e20s01
+    title: Vosk grammar lexicon fallback and trailing-e expected-token matching
+    status: done
+    spec: e20s01-asr-lexicon-aliases.md
+    tasks: e20s01-tasks.yaml
+    verify: "python -m pytest tests/audio/test_asr.py"
+acceptance:
+  - Vosk grammar helper resolves an OOV expected word ending in e to its known lexicon form via vosk_model_find_word before creating KaldiRecognizer
+  - verify_dialogue_transcript matches expected tokens against transcript tokens using trailing-e-normalized forms (len >= 5) while preserving detected timings and detected_text
+  - missing words, wrong words, late lines, and truncated lines still fail closed
+  - live lady-elaine-spinning-museum assemble passes ASR with transcript fairchild matched to expected Fairchilde inside 0.09-4.17 s of an 8 s shot
+  - full pytest and planning/compliance gates pass

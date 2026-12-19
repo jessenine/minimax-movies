@@ -40,6 +40,9 @@ decisions:
   - id: D-12
     decision: Dialogue TTS supports per-movie profiles keyed by brief slug; provider chatterbox-rs runs a local executable with a reference WAV into an atomic validated clean stem and records voice-clone provenance, while unmatched movies keep the macos-say baseline
     ref: specs/epics/e19-voice-clone/epic.yaml
+  - id: D-13
+    decision: Expected-line ASR keeps fail-closed token/timing matching but maps out-of-vocabulary trailing-e proper names to the Vosk lexicon form in the grammar helper and compares trailing-e-normalized tokens (len >= 5)
+    ref: specs/epics/e20-asr-lexicon-aliases/epic.yaml
 workspace_facts:
   - Repo lives at Y:/minimax-movies on the Y: SMB share; bigpowers init EPERMs so scripts/ is copied and refreshed with sync-scripts.sh.
   - Skadoosh (this box) has Python 3.14.6, pytest 9.1.1, PyYAML, ffmpeg/ffprobe 8.1.2.
@@ -54,11 +57,11 @@ workspace_facts:
   - Web UI is wanted but the owner said it is fine to delay it until after 1.0 - deferred in specs/product/ROADMAP.md; 0.1.0 is CLI + agent playbook.
   - The package lives at repo root minimax_movies/ (not src/) so `python -m minimax_movies` works from the repo root without install; pytest pythonpath is ".".
 next_step:
-  id: lady-elaine-plan-approval-storyboard
+  id: lady-elaine-final-cut-review
   action: >-
-    e19 local voice clone is wired and live-tested. The new movie
-    movies/lady-elaine-spinning-museum has a confirmed brief and compiled plan; await owner
-    approval of plan.md, then render the storyboard keyframe, review it, run music with the
-    chatterbox-rs profile, shoot on mac-studio H3, assemble at 1280x720 and verify ASR.
-  command: "python -m minimax_movies storyboard movies/lady-elaine-spinning-museum"
-  pass_criterion: owner approves plan and storyboard still; later final/passed ASR with clone voice
+    Welcome to My Spinning Museum is rendered and assembled: storyboard approved, Music 3 bed +
+    chatterbox-rs reference-clone dialogue stem, mac-studio H3 8 s shot, exact 1280x720 delivery,
+    ASR passed with lexicon silent-e alias for Fairchilde. Await owner review of the final MP4;
+    if changes needed, re-render selected stages or adjust prompts.
+  command: "ffplay movies/lady-elaine-spinning-museum/final/lady-elaine-spinning-museum.mp4"
+  pass_criterion: owner approves the final cut

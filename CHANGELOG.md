@@ -5,6 +5,11 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- ASR lexicon aliases for trailing silent-e proper names (e20): `tools/vosk_transcribe.py` resolves
+  out-of-vocabulary expected grammar words (e.g. `fairchilde`) to the Vosk model's lexicon form
+  (`fairchild`) via `vosk_model_find_word` before building `KaldiRecognizer`; the ASR verifier
+  matches trailing-e-normalized tokens (length >= 5) on both expected and transcript sides while
+  keeping exact token order, shot-window timing, and fail-closed missing/late-line behavior.
 - Local reference voice-clone TTS (e19): `tts.profiles` in `config/workers.yaml` selects a
   per-movie provider override by brief `movie.slug`; `provider: chatterbox-rs` validates an
   `executable` + `reference_wav` (optional `extra_args`, `timeout_seconds`), runs the executable

@@ -33,7 +33,7 @@ def main() -> int:
     except Exception as exc:  # pragma: no cover - environment-dependent
         print(f"vosk import failed: {exc}", file=sys.stderr)
         return 3
-    grammar = None
+    raw_phrases = None
     grammar_env = os.environ.get("MINIMAX_ASR_GRAMMAR")
     if grammar_env:
         try:
@@ -49,7 +49,7 @@ def main() -> int:
                     raise ValueError("expected a non-empty JSON list of strings")
                 if words not in normalized:
                     normalized.append(words)
-            grammar = json.dumps([*normalized, "[unk]"])
+            raw_phrases = normalized
         except Exception as exc:
             print(f"invalid MINIMAX_ASR_GRAMMAR: {exc}", file=sys.stderr)
             return 2
@@ -58,6 +58,33 @@ def main() -> int:
             rate = wf.getframerate()
             duration = wf.getnframes() / float(rate) if rate else 0.0
             model = vosk.Model(str(model_path))
+
+            def _resolve_word(word: str) -> str:
+                try:
+                    known = model.vosk_model_find_word(word) >= 0
+                except Exception:
+                    known = True
+                if known:
+                    return word
+                # Vosk grammars silently ignore out-of-vocabulary words. Try the common
+                # silent-e spelling variant (e.g. Fairchilde -> Fairchild) before giving up.
+                if len(word) > 1 and word.endswith("e"):
+                    candidate = word[:-1]
+                    try:
+                        if model.vosk_model_find_word(candidate) >= 0:
+                            return candidate
+                    except Exception:
+                        pass
+                return word
+
+            grammar = None
+            if raw_phrases:
+                resolved = []
+                for phrase in raw_phrases:
+                    mapped = " ".join(_resolve_word(w) for w in phrase.split())
+                    if mapped not in resolved:
+                        resolved.append(mapped)
+                grammar = json.dumps([*resolved, "[unk]"])
             rec = (
                 vosk.KaldiRecognizer(model, rate, grammar)
                 if grammar
