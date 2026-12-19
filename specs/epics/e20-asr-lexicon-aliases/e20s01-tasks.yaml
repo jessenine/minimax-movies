@@ -1,0 +1,22 @@
+story: e20s01
+story_id: e20s01
+epic: e20
+title: Vosk grammar lexicon fallback and trailing-e expected-token matching
+status: passing
+spec: e20s01-asr-lexicon-aliases.md
+tasks:
+  - id: t01
+    title: Resolve OOV trailing-e grammar words against the Vosk model vocabulary in the helper
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_asr.py
+  - id: t02
+    title: Canonical trailing-e expected-token matching with fail-closed unit coverage
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_asr.py
+  - id: t03
+    title: Live assemble and ASR pass for lady-elaine-spinning-museum
+    status: passing
+    risk: P1
+    verify: python -m minimax_movies assemble movies/lady-elaine-spinning-museum

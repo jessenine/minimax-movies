@@ -178,6 +178,18 @@ def _tokens(text: str) -> list[str]:
     return [tok for tok in re.findall(r"[a-z0-9']+", text.lower()) if tok]
 
 
+def _canonical_token(token: str) -> str:
+    """Comparison form tolerant of the Vosk lexicon's trailing silent-e variants.
+
+    Small Vosk models contain e.g. "fairchild" but not "fairchilde"; the transcriber maps an
+    out-of-vocabulary trailing-e word to its lexicon form, so the matcher compares the same
+    trailing-e-normalized form on both sides while still requiring every expected token.
+    """
+    if len(token) >= 5 and token.endswith("e"):
+        return token[:-1]
+    return token
+
+
 def _expected_line(shot: dict[str, Any]) -> str:
     entries = (shot.get("audio") or {}).get("dialogue") or []
     parts = []
@@ -197,7 +209,9 @@ def verify_dialogue_transcript(
     timing_tolerance_seconds: float = 0.35,
 ) -> dict[str, Any]:
     words = transcript.get("words") or []
-    normalized = [_tokens(str(w["word"])) for w in words]
+    normalized = [
+        [_canonical_token(tok) for tok in _tokens(str(w["word"]))] for w in words
+    ]
     checks_out: list[dict[str, Any]] = []
     failures: list[str] = []
     for check in checks:
@@ -206,12 +220,13 @@ def verify_dialogue_transcript(
         expected_tokens = _tokens(expected)
         if not expected_tokens:
             raise AudioError(f"ASR verification: shot {shot} has no expected dialogue text")
+        expected_normalized = [_canonical_token(tok) for tok in expected_tokens]
         offset = float(check["offset_seconds"])
         shot_end = offset + float(check["shot_duration_seconds"])
         match_start = None
         for start_index in range(len(normalized)):
-            if normalized[start_index:start_index + len(expected_tokens)] == [
-                [tok] for tok in expected_tokens
+            if normalized[start_index:start_index + len(expected_normalized)] == [
+                [tok] for tok in expected_normalized
             ]:
                 match_start = start_index
                 break

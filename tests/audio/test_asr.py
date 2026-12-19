@@ -196,3 +196,38 @@ def test_assemble_asr_failure_removes_final_mp4(tmp_path):
         )
     assert "ASR dialogue verification failed" in str(exc.value)
     assert not (movie / "final" / "tiny-robot-mars.mp4").exists()
+
+
+def test_verify_dialogue_transcript_accepts_lexicon_silent_e_alias():
+    checks = [
+        {
+            "shot": "s01",
+            "offset_seconds": 0.0,
+            "duration_seconds": 4.4,
+            "end_seconds": 4.4,
+            "shot_duration_seconds": 8.0,
+            "contained": True,
+        }
+    ]
+    expectations = {
+        "s01": "I'm Lady Elaine Fairchilde.   Welcome to my spinning museum!"
+    }
+    transcript = {
+        "text": "i'm lady elaine fairchild welcome to my spinning museum",
+        "duration_seconds": 8.0,
+        "words": [
+            {"word": "i'm", "start": 0.06, "end": 0.39, "conf": 1.0},
+            {"word": "lady", "start": 0.39, "end": 0.75, "conf": 1.0},
+            {"word": "elaine", "start": 0.78, "end": 1.26, "conf": 1.0},
+            {"word": "fairchild", "start": 1.26, "end": 2.22, "conf": 1.0},
+            {"word": "welcome", "start": 2.34, "end": 2.79, "conf": 1.0},
+            {"word": "to", "start": 2.79, "end": 2.91, "conf": 1.0},
+            {"word": "my", "start": 2.91, "end": 3.09, "conf": 1.0},
+            {"word": "spinning", "start": 3.09, "end": 3.57, "conf": 1.0},
+            {"word": "museum", "start": 3.57, "end": 4.29, "conf": 1.0},
+        ],
+    }
+    result = verify_dialogue_transcript(transcript, checks, expectations)
+    assert result["status"] == "passed"
+    assert result["checks"][0]["matched"] is True
+    assert result["checks"][0]["detected_text"].startswith("i'm lady elaine fairchild")
