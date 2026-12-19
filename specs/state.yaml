@@ -62,11 +62,14 @@ workspace_facts:
 next_step:
   id: lady-elaine-reference-qa-iteration
   action: >-
-    e21 reference-driven production features are implemented and live-tested: motion contract,
-    reference QA, motion QA, finishing, voice QA and emotion QA. The film was re-shot and finished
-    with the vintage preset; voice and motion QA passed, while live reference QA (scores 3-5) and
-    emotion QA (final windows off target) recorded failures. Next iteration should improve the
-    reference likeness/physical puppet construction and emotional curve before enabling all four
-    QA gates.
+    e21 reference-driven production features are implemented, live-tested, and re-verified after
+    the user-approved mouth-articulation/blinking update (motion.py wording fix merged as PR #4,
+    commit 8e838e7). The latest Lady Elaine cut (sha256 6c82b9c10047...) was re-shot from the
+    approved still with mouth articulation and blinking allowed, assembled with the vintage preset,
+    and passed motion QA (14 checks), voice QA, ASR and exact delivery framing. Live reference QA
+    still fails (scores 1-4 across categories) and emotion QA still fails on the 4-6 s and 6-8 s
+    windows (creepiness arrives earlier than target). Next creative iteration must improve reference
+    likeness/vintage puppet construction and the emotional curve; that requires new visual/story
+    choices and storyboard approval before enabling all four render.qa_gates.
   command: "python -m minimax_movies reference-qa movies/lady-elaine-spinning-museum"
   pass_criterion: reference QA and emotion QA reports pass when all four render.qa_gates are enabled
