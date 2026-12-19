@@ -246,7 +246,6 @@ def run_dialogue(
 ) -> dict[str, Any]:
     """Map dialogue to shots, expose dialogue.wav where possible and record provenance."""
     movie = Path(movie_dir)
-    tts_config = load_tts_config(config) if config is not None else None
     plan_path = movie / "plan.yaml"
     brief_path = movie / "brief.yaml"
     if not plan_path.is_file():
@@ -258,6 +257,7 @@ def run_dialogue(
         raise AudioError(f"plan.yaml in {movie} must be a mapping")
     brief = load_brief(brief_path)
     slug = str((brief.get("movie") or {}).get("slug") or movie.name)
+    tts_config = load_tts_config(config, profile=slug) if config is not None else None
 
     if capability is None:
         cap_path = movie / "capabilities.json"
@@ -318,14 +318,16 @@ def run_dialogue(
                 if tts_fn is not None:
                     tts_info = tts_fn(text, dialogue_path)
                 else:
-                    tts_info = synthesize_dialogue(text, dialogue_path, config)
+                    tts_info = synthesize_dialogue(text, dialogue_path, config, profile=slug)
                 status = "ready"
                 file_rel = f"shots/{shot_id}/dialogue.wav"
                 voice_info = {
                     **voice_info,
-                    "voice_mode": "tts",
+                    "voice_mode": tts_info.get("voice_mode") or "tts",
                     "voice_provider": tts_info.get("provider"),
                     "voice_name": tts_info.get("voice"),
+                    "voice_reference": tts_info.get("voice_reference")
+                    or voice_info.get("voice_reference"),
                 }
             except AudioError as exc:
                 status = "dialogue_unavailable"

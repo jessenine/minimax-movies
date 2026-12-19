@@ -82,8 +82,11 @@ MiniMax H3 nodes verified present on cruisah: `MiniMaxH3ImageToVideo`, `MiniMaxH
 
 Worker config lives in `config/workers.yaml`; `worker_policy.primary` selects ComfyUI (cruisah) and
 `worker_policy.shot_worker` selects mac-studio (`kind: h3-metal`). The exact endpoint, thresholds, vision judge chain
-(`vision_qa.backends`: local DeepSeek 1214 → local Qwen4 → jix-omen Ollama) and probe paths are
-there, not hard-coded in agents' heads.
+(`vision_qa.backends`: local DeepSeek 1214 → local Qwen4 → jix-omen Ollama), probe paths and
+per-movie `tts.profiles` (e.g. `chatterbox-rs` reference voice clone keyed by movie slug) are
+there, not hard-coded in agents' heads. Never silently substitute the default `say` voice for a
+movie whose brief requires a cloned reference voice — either the profile produces the stem or
+the sound stage fails closed.
 
 ## Commands
 

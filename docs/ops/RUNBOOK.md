@@ -53,6 +53,30 @@ and final-MP4 Vosk ASR. `python -m minimax_movies music <movie>` synthesizes eac
 dialogue stem (`shots/<id>/dialogue.wav`) over ssh/scp; `assemble` mutes generated native clip
 audio by default and mixes music + dialogue stems, verifying the final cut with Vosk.
 
+For reference-voice movies, add a per-movie profile under `tts.profiles` keyed by the brief's
+`movie.slug`:
+
+```yaml
+tts:
+  enabled: true
+  provider: macos-say
+  profiles:
+    <movie-slug>:
+      provider: chatterbox-rs
+      executable: "/path/to/voice-clone-exe"
+      reference_wav: "movies/<movie-slug>/voice/reference.wav"
+      timeout_seconds: 240
+```
+
+`load_tts_config(config, profile=<slug>)` selects the override; unmatched movies keep the base
+provider. `chatterbox-rs` invokes the executable as `exe --reference <wav> --text <line>
+--output <unique .clone-job.wav>`, validates the WAV with stdlib `wave`, stores it atomically and
+records `voice_mode: voice-clone`, `voice_provider: chatterbox-rs`, `voice_name: reference-clone`
+and `voice_reference` in shot.json/manifest. A missing reference WAV, non-zero exit, timeout or
+invalid output raises `AudioError` and leaves no temp file. The `lady-elaine-spinning-museum`
+profile points at the user-built `C:/Users/shade/Downloads/LadyElaineRust/target/release/lady-elaine.exe`
+and `movies/lady-elaine-spinning-museum/voice/reference.wav`.
+
 The ASR helper dependencies and model live in gitignored `.cache/`:
 
 ```bash
