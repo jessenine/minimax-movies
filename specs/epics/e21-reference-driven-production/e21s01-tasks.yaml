@@ -1,0 +1,12 @@
+story: e21s01
+story_id: e21s01
+epic: e21
+title: Motion and region contracts in brief, plan, storyboard and H3 prompts
+status: passing
+spec: e21s01-motion-contracts.md
+tasks:
+  - id: t01
+    title: Implement Motion and region contracts in brief, plan, storyboard and H3 prompts
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/plan/test_motion_finishing.py

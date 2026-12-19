@@ -1,0 +1,12 @@
+story: e21s02
+story_id: e21s02
+epic: e21
+title: Reference-versus-output visual QA with timestamped discrepancy evidence
+status: passing
+spec: e21s02-reference-qa.md
+tasks:
+  - id: t01
+    title: Implement Reference-versus-output visual QA with timestamped discrepancy evidence
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/qa/test_reference_motion_emotion.py -k reference

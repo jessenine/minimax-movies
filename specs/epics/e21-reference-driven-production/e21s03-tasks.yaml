@@ -1,0 +1,12 @@
+story: e21s03
+story_id: e21s03
+epic: e21
+title: Motion-contract QA that rejects physical-constraint violations
+status: passing
+spec: e21s03-motion-qa.md
+tasks:
+  - id: t01
+    title: Implement Motion-contract QA that rejects physical-constraint violations
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/qa/test_reference_motion_emotion.py -k motion

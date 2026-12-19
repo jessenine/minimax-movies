@@ -1,0 +1,59 @@
+epic: e21
+title: Reference-driven puppet motion QA, deterministic finishing and voice/emotion QA
+status: done
+release: "unreleased"
+wsjf: 9.2
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 9
+  risk_reduction: 9
+  job_size: 8
+goal: >
+  Close the gap between written-prompt reproduction and faithful physical puppetry: attach
+  motion/region contracts to shots, compare renders against original references with timestamped
+  evidence, reject constraint violations, move camera/vintage finishing into deterministic post,
+  and add voice performance/pronunciation and emotional-progression QA.
+stories:
+  - id: e21s01
+    title: Motion and region contracts in brief, plan, storyboard and H3 prompts
+    status: done
+    spec: e21s01-motion-contracts.md
+    tasks: e21s01-tasks.yaml
+    verify: "python -m pytest tests/plan/test_motion_finishing.py"
+  - id: e21s02
+    title: Reference-versus-output visual QA with timestamped evidence
+    status: done
+    spec: e21s02-reference-qa.md
+    tasks: e21s02-tasks.yaml
+    verify: "python -m pytest tests/qa/test_reference_motion_emotion.py -k reference"
+  - id: e21s03
+    title: Motion-contract QA rejecting physical-constraint violations
+    status: done
+    spec: e21s03-motion-qa.md
+    tasks: e21s03-tasks.yaml
+    verify: "python -m pytest tests/qa/test_reference_motion_emotion.py -k motion"
+  - id: e21s04
+    title: Deterministic post camera push, freeze and vintage TV finishing presets
+    status: done
+    spec: e21s04-finishing.md
+    tasks: e21s04-tasks.yaml
+    verify: "python -m pytest tests/assemble/test_finishing.py"
+  - id: e21s05
+    title: Voice performance, pronunciation and reference-comparison QA
+    status: done
+    spec: e21s05-voice-qa.md
+    tasks: e21s05-tasks.yaml
+    verify: "python -m pytest tests/audio/test_voice_qa.py"
+  - id: e21s06
+    title: Blind emotional-progression QA and assembly QA-gate enforcement
+    status: done
+    spec: e21s06-emotion-qa-gates.md
+    tasks: e21s06-tasks.yaml
+    verify: "python -m pytest tests/qa/test_reference_motion_emotion.py -k emotion"
+acceptance:
+  - Motion contracts validate physical puppet constraints, ending hold and region rules, and appear in plan/storyboard/H3 prompts
+  - Reference QA compares original images/footage with generated frames and requires seven scores plus timestamped discrepancy evidence
+  - Motion QA fails closed on failed, uncertain, missing or unknown checks
+  - Finishing applies deterministic detail/grade/chroma/noise/vignette/camera-push/freeze filters while preserving exact 16:9 delivery
+  - Voice QA reports speaking rate, pitch contour/progression, energy, reference similarity and pronunciation alias review
+  - Emotion QA is blind to the target curve, compares observed windows, and assembly enforces configured QA gates

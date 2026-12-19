@@ -99,6 +99,28 @@ If an expected proper name is absent from the small model's vocabulary (e.g. `fa
 building the grammar, and the verifier compares trailing-e-normalized tokens (length >= 5)
 without relaxing word order or timing checks.
 
+## Reference-driven puppetry QA and finishing (e21)
+
+Add machine-readable per-shot `story.motion_contracts` (character_type, motion_constraints,
+ending motion_stop_seconds/hold_seconds, regions), `story.emotional_curve`, and
+`render.finishing` presets to `brief.yaml`; compile the plan so constraints enter the H3/storyboard
+prompts. Render the clip, then run the QA stages before assembly:
+
+```bash
+python -m minimax_movies reference-qa movies/<slug>   # original refs/footage vs generated frames
+python -m minimax_movies motion-qa movies/<slug>      # physical puppet constraints (fail closed)
+python -m minimax_movies emotion-qa movies/<slug>     # blind windows vs target curve
+python -m minimax_movies voice-qa movies/<slug>       # rate/pitch/reference/pronunciation review
+```
+
+Reports live at `shots/<id>/reference_qa.json`, `motion_qa.json`, `emotion_qa.json` and
+`audio/voice_qa.json`. `render.qa_gates: [reference, motion, emotion, voice]` makes assembly refuse
+to cut unless every configured report is present and passed. `render.finishing` applies
+deterministic post-production detail reduction, grade, chroma softness/offset, noise, vignette,
+camera push-in and freeze/hold while preserving exact 16:9 delivery; the Lady Elaine film uses
+preset `vintage-1970s-broadcast-tv` with 640x360 detail, 1.0->1.18 push over 6.5 s and a 6.5 s
+freeze holding 1.5 s.
+
 ## Character reference locking and sequence QA
 
 Before locked generation, `brief.yaml` characters may declare `proportions`,

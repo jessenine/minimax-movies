@@ -49,11 +49,12 @@ Epics e01–e11 are done and tagged `v0.2.0`:
 - **0.1.0 (e01–e08)** — interview, brief gate, source intake, deterministic plan, ComfyUI worker
   client + capability doctor, storyboard stills, H3 shots with vision QA/retries, Music 3 bed,
   ffmpeg assembly with ffprobe gate, status verb.
-- **Unreleased (e12–e19)** — long-form/continuity planning, native mac-studio H3 backend,
+- **Unreleased (e12–e21)** — long-form/continuity planning, native mac-studio H3 backend,
   semantic shot contracts, clean TTS dialogue stems + muted native audio + final-MP4 ASR timing
   with expected-line grammar, exact 16:9 delivery framing, character reference locking +
-  storyboard sequence QA (`references`, `storyboard --continuity-lock`), and per-movie
-  `chatterbox-rs` reference voice-clone profiles.
+  storyboard sequence QA (`references`, `storyboard --continuity-lock`), per-movie
+  `chatterbox-rs` reference voice-clone profiles, and reference-driven puppetry QA + finishing
+  (`reference-qa`, `motion-qa`, `emotion-qa`, `voice-qa`, motion contracts, vintage presets).
 - **0.2.0 (e09–e11)** — structured H3 prompt grammar, `res_multistep` 20-step default (+ optional
   8-step turbo LoRA), native H3 clip audio captured (muted by default in cuts from e16), benchmark harness
   (`bench specs/benchmarks/h3-mini` + `bench-rubric-v1`), read-only MCP stdio server

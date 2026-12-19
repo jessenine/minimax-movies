@@ -20,6 +20,7 @@ from minimax_movies.assemble.title_card import (
 )
 from minimax_movies.brief import load_brief
 from minimax_movies.errors import AssembleError, AudioError
+from minimax_movies.finishing import finishing_filter
 from minimax_movies.format_policy import aspect_matches, delivery_resolution, parse_aspect_ratio
 
 FADE_SECONDS = 0.5
@@ -130,11 +131,19 @@ def normalize_clip_args(
     *,
     has_audio: bool = True,
     ffmpeg_bin: str = "ffmpeg",
+    finishing: dict[str, Any] | None = None,
+    duration_seconds: float | None = None,
 ) -> list[str]:
     video_filter = (
         f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
         f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,fps={fps}"
     )
+    if finishing:
+        post_filter = finishing_filter(
+            finishing, width, height, float(duration_seconds or 0.0)
+        )
+        if post_filter:
+            video_filter = f"{video_filter},{post_filter}"
     if not has_audio:
         # Clip has no audio stream: lay down a silent stereo track so every concat segment and
         # the audio mux see the same 48 kHz AAC layout.
@@ -517,6 +526,55 @@ def assemble_movie(
         raise AssembleError("refusing to assemble: no finished shots")
     included = finished
 
+    qa_gate_records: list[dict[str, Any]] = []
+    for gate in plan.get("qa_gates") or []:
+        gate_name = str(gate)
+        if gate_name == "voice":
+            report_path = movie / "audio" / "voice_qa.json"
+            expected_status = "passed"
+        elif gate_name in {"reference", "motion", "emotion"}:
+            for shot, _clip in included:
+                shot_id = str(shot["id"])
+                path = movie / "shots" / shot_id / f"{gate_name}_qa.json"
+                if not path.is_file():
+                    raise AssembleError(
+                        f"QA gate {gate_name} requires shots/{shot_id}/{gate_name}_qa.json "
+                        f"(run `minimax_movies {gate_name}-qa {movie_dir}` first)"
+                    )
+                try:
+                    report = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, ValueError) as exc:
+                    raise AssembleError(
+                        f"QA gate {gate_name} report unreadable for shot {shot_id}: {exc}"
+                    ) from exc
+                if not isinstance(report, dict) or report.get("status") != "passed":
+                    raise AssembleError(
+                        f"QA gate {gate_name} failed for shot {shot_id}: "
+                        f"status={report.get('status') if isinstance(report, dict) else None!r}"
+                    )
+                qa_gate_records.append(
+                    {"gate": gate_name, "shot": shot_id, "file": f"shots/{shot_id}/{gate_name}_qa.json", "status": "passed"}
+                )
+            continue
+        else:
+            raise AssembleError(f"unknown render.qa_gates entry: {gate_name!r}")
+        if not report_path.is_file():
+            raise AssembleError(
+                f"QA gate {gate_name} requires audio/voice_qa.json "
+                f"(run `minimax_movies voice-qa {movie_dir}` first)"
+            )
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise AssembleError(f"QA gate {gate_name} report unreadable: {exc}") from exc
+        if not isinstance(report, dict) or report.get("status") != expected_status:
+            raise AssembleError(
+                f"QA gate {gate_name} failed: status={report.get('status') if isinstance(report, dict) else None!r}"
+            )
+        qa_gate_records.append(
+            {"gate": gate_name, "file": "audio/voice_qa.json", "status": "passed"}
+        )
+
     width, height, render_width, render_height, aspect_ratio = _delivery_dimensions(plan)
     fps = int((plan.get("format") or {}).get("fps") or 24)
     final_dir = movie / "final"
@@ -576,7 +634,15 @@ def assemble_movie(
         except (OSError, ValueError, AttributeError):
             has_audio = False
         args = normalize_clip_args(
-            clip_path, out, width, height, fps, has_audio=has_audio, ffmpeg_bin=ffmpeg_bin
+            clip_path,
+            out,
+            width,
+            height,
+            fps,
+            has_audio=has_audio,
+            ffmpeg_bin=ffmpeg_bin,
+            finishing=plan.get("finishing"),
+            duration_seconds=float(shot.get("duration_seconds") or 0.0),
         )
         run_step("normalize", args, label=f"normalize {shot_id}")
         normalized_files.append(out)
@@ -775,6 +841,8 @@ def assemble_movie(
         "audio_sources": audio_sources,
         "dialogue_checks": dialogue_checks,
         "asr": asr_info,
+        "qa_gates": qa_gate_records,
+        "finishing": plan.get("finishing"),
         "native_audio": {
             "included": bool(native_audio),
             "source": "final/work/video_only.mp4",

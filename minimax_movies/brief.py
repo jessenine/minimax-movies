@@ -80,6 +80,10 @@ def allowed_paths(bank: QuestionBank) -> set[str]:
         "confirmation.confirmed_at",
         "confirmation.answered_by_default",
         "story.shot_contracts",
+        "story.motion_contracts",
+        "story.emotional_curve",
+        "render.finishing",
+        "render.qa_gates",
         "characters[].proportions",
         "characters[].forbidden_anatomy",
         "characters[].required_views",
@@ -397,7 +401,8 @@ def check_brief(brief: dict, bank: QuestionBank) -> list[str]:
         elif not confirmation.get("confirmed_at"):
             gaps.append("confirmation.confirmed_at is required when confirmed_by_user is true")
 
-    contracts = (brief.get("story") or {}).get("shot_contracts")
+    story = brief.get("story") or {}
+    contracts = story.get("shot_contracts")
     if contracts is not None:
         if not isinstance(contracts, dict):
             gaps.append("story.shot_contracts must be a mapping of shot id to contract")
@@ -413,6 +418,60 @@ def check_brief(brief: dict, bank: QuestionBank) -> list[str]:
                     validate_shot_contract(contract, str(shot_key))
                 except ContractError as exc:
                     gaps.append(str(exc))
+    motion_contracts = story.get("motion_contracts")
+    if motion_contracts is not None:
+        if not isinstance(motion_contracts, dict):
+            gaps.append("story.motion_contracts must be a mapping of shot id to motion contract")
+        else:
+            from minimax_movies.errors import ContractError
+            from minimax_movies.motion import validate_motion_contract
+
+            for shot_key, contract in motion_contracts.items():
+                if not re.match(r"^s\d{2,}$", str(shot_key)):
+                    gaps.append(f"story.motion_contracts key must look like s01 (got {shot_key!r})")
+                    continue
+                try:
+                    validate_motion_contract(contract, str(shot_key))
+                except ContractError as exc:
+                    gaps.append(str(exc))
+    emotional_curve = story.get("emotional_curve")
+    if emotional_curve is not None:
+        from minimax_movies.emotion import validate_emotion_curve
+        from minimax_movies.errors import ContractError
+
+        try:
+            points = validate_emotion_curve(emotional_curve)
+            runtime = (brief.get("format") or {}).get("target_runtime_seconds")
+            if isinstance(runtime, (int, float)) and not isinstance(runtime, bool):
+                if points[-1]["seconds"] > float(runtime) + 1e-6:
+                    gaps.append(
+                        "story.emotional_curve cannot extend past format.target_runtime_seconds"
+                    )
+        except ContractError as exc:
+            gaps.append(str(exc))
+    render = brief.get("render") or {}
+    if "finishing" in render:
+        from minimax_movies.errors import FinishingError
+        from minimax_movies.finishing import validate_finishing_config
+
+        try:
+            validate_finishing_config(render.get("finishing"))
+        except FinishingError as exc:
+            gaps.append(str(exc))
+    if "qa_gates" in render:
+        gates = render.get("qa_gates")
+        allowed_gates = {"reference", "motion", "emotion", "voice"}
+        if not isinstance(gates, list) or not all(isinstance(g, str) for g in gates):
+            gaps.append("render.qa_gates must be a list of strings")
+        else:
+            unknown = sorted(set(gates) - allowed_gates)
+            if unknown:
+                gaps.append(
+                    f"render.qa_gates has unknown value(s): {', '.join(unknown)} "
+                    f"(allowed: {', '.join(sorted(allowed_gates))})"
+                )
+            if len(gates) != len(set(gates)):
+                gaps.append("render.qa_gates must not contain duplicates")
 
     for source in brief.get("sources") or []:
         if not isinstance(source, dict):
@@ -442,7 +501,12 @@ def _walk_unknown(node: Any, path: str, structural: set[str], gaps: list[str]) -
         if child == "confirmation":
             _check_confirmation(value, child, structural, gaps)
             continue
-        if child == "story.shot_contracts":
+        if child in (
+            "story.shot_contracts",
+            "story.motion_contracts",
+            "story.emotional_curve",
+            "render.finishing",
+        ):
             continue
         if child not in structural:
             gaps.append(f"unknown key: {child}")

@@ -344,6 +344,52 @@ def compile_plan(
                 raise PlanError(str(exc), key) from exc
             shots[int(key[1:]) - 1]["contract"] = normalized
 
+    motion_contracts = (brief.get("story") or {}).get("motion_contracts")
+    if motion_contracts is not None:
+        if not isinstance(motion_contracts, dict):
+            raise PlanError("story.motion_contracts must be a mapping of shot id to motion contract")
+        from minimax_movies.motion import motion_contract_clause, validate_motion_contract
+
+        shot_ids = {str(s["id"]) for s in shots}
+        for contract_key, contract in motion_contracts.items():
+            key = str(contract_key)
+            if key not in shot_ids:
+                raise PlanError(f"story.motion_contracts references unknown shot {key!r}")
+            try:
+                normalized = validate_motion_contract(contract, key)
+            except ContractError as exc:
+                raise PlanError(str(exc), key) from exc
+            shot = shots[int(key[1:]) - 1]
+            shot["motion_contract"] = normalized
+            clause = motion_contract_clause(normalized)
+            if clause:
+                if clause not in shot["prompt"]:
+                    shot["prompt"] = shot["prompt"].rstrip(".") + ". " + clause
+                if clause not in shot["motion"]:
+                    shot["motion"] = shot["motion"].rstrip(".") + ". " + clause
+
+    plan_extras: dict = {}
+    emotional_curve = (brief.get("story") or {}).get("emotional_curve")
+    if emotional_curve is not None:
+        from minimax_movies.emotion import validate_emotion_curve
+
+        try:
+            plan_extras["emotional_curve"] = validate_emotion_curve(emotional_curve)
+        except ContractError as exc:
+            raise PlanError(str(exc)) from exc
+
+    render = brief.get("render") or {}
+    if "finishing" in render:
+        from minimax_movies.errors import FinishingError
+        from minimax_movies.finishing import validate_finishing_config
+
+        try:
+            plan_extras["finishing"] = validate_finishing_config(render.get("finishing"))
+        except FinishingError as exc:
+            raise PlanError(str(exc)) from exc
+    if "qa_gates" in render:
+        plan_extras["qa_gates"] = list(render.get("qa_gates") or [])
+
     if continuity == "previous-frame":
         for index, shot in enumerate(shots):
             if index > 0:
@@ -398,6 +444,7 @@ def compile_plan(
         "total_duration_seconds": sum(durations),
         "shots": shots,
     }
+    plan.update(plan_extras)
     return plan
 
 

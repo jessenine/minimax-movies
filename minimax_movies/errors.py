@@ -12,6 +12,10 @@ class ViewerError(Exception):
 
 
 
+class FinishingError(Exception):
+    """A finishing preset or post-production configuration is invalid."""
+
+
 class SourceError(Exception):
     """A user-supplied source could not be resolved (missing file, bad link, unsupported type)."""
 
