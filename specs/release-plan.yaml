@@ -251,3 +251,15 @@ epics:
     stories:
       - e18s01
       - e18s02
+  - id: e19
+    title: Local Chatterbox voice-clone TTS provider and per-movie voice profiles
+    file: epics/e19-voice-clone/epic.yaml
+    capsule_dir: epics/e19-voice-clone
+    wsjf: 8.9
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 9
+      risk_reduction: 7
+      job_size: 2
+    stories:
+      - e19s01

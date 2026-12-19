@@ -154,6 +154,10 @@ stories:
     status: done
     epic: e18
     title: Storyboard sequence continuity QA across adjacent stills
+  e19s01:
+    status: done
+    epic: e19
+    title: Chatterbox voice-clone provider, profile selection and dialogue provenance
 development_status:
   e01s01: done
   e01s02: done
@@ -188,3 +192,4 @@ development_status:
   e17s02: done
   e18s01: done
   e18s02: done
+  e19s01: done

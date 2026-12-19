@@ -170,6 +170,13 @@ tts:
   voice: Samantha
   rate: 170
   timeout_seconds: 90
+  # Optional per-movie provider profiles (selected by the brief's movie.slug).
+  profiles:
+    lady-elaine-spinning-museum:
+      provider: chatterbox-rs
+      executable: "C:/Users/shade/Downloads/LadyElaineRust/target/release/lady-elaine.exe"
+      reference_wav: "movies/lady-elaine-spinning-museum/voice/reference.wav"
+      timeout_seconds: 240
 
 # Optional final-MP4 ASR verification. `command` runs an external transcriber (Vosk helper in
 # tools/) and must print JSON {text, words:[{word,start,end,conf}], duration_seconds}. pythonpath

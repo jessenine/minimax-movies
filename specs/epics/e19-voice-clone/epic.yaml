@@ -1,0 +1,29 @@
+epic: e19
+title: Local Chatterbox voice-clone TTS provider and per-movie voice profiles
+status: done
+release: "unreleased"
+wsjf: 8.9
+wsjf_breakdown:
+  business_value: 10
+  time_criticality: 9
+  risk_reduction: 7
+  job_size: 2
+goal: >
+  Let a movie use a local reference-voice clone instead of the default mac-studio say voice:
+  validate a chatterbox-rs provider and per-movie profiles in config/workers.yaml, run the local
+  chatterbox CLI with an explicit reference WAV and text into an atomic validated WAV stem, and
+  record voice-clone/provider/reference provenance through run_dialogue and manifests.
+stories:
+  - id: e19s01
+    title: Chatterbox voice-clone provider, profile selection and dialogue provenance
+    status: done
+    spec: e19s01-voice-clone.md
+    tasks: e19s01-tasks.yaml
+    verify: "python -m pytest tests/audio/test_tts.py"
+acceptance:
+  - tts.profiles maps movie slugs to provider overrides; load_tts_config selects a profile and otherwise keeps the base macos-say provider
+  - chatterbox-rs config requires executable and reference_wav, accepts optional extra_args and timeout_seconds, and rejects malformed config with AudioError
+  - synthesize_dialogue runs the configured executable with --reference/--text/--output into a unique .clone-<job>.wav, validates the output WAV duration, stores atomically, and cleans temp files on success/failure
+  - run_dialogue selects the profile by brief movie slug and records voice_mode voice-clone, voice_provider chatterbox-rs, voice_name reference-clone and voice_reference
+  - config/workers.yaml carries a lady-elaine-spinning-museum chatterbox-rs profile using the user-built executable and movie voice/reference.wav; live synthesis of the requested line yields a valid 4.4 s 24 kHz mono WAV and Vosk confirms intelligible line content
+  - full pytest and all planning gates pass

@@ -5,6 +5,14 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Local reference voice-clone TTS (e19): `tts.profiles` in `config/workers.yaml` selects a
+  per-movie provider override by brief `movie.slug`; `provider: chatterbox-rs` validates an
+  `executable` + `reference_wav` (optional `extra_args`, `timeout_seconds`), runs the executable
+  with `--reference/--text/--output` into a unique `.clone-<job>.wav`, validates duration, stores
+  atomically and cleans temp files on failure. `run_dialogue` records `voice_mode: voice-clone`,
+  `voice_provider`, `voice_name`, `voice_reference` in shot/manifest provenance; unmatched movies
+  keep the macos-say baseline. `config/workers.yaml` carries a `lady-elaine-spinning-museum`
+  profile using the user-built `lady-elaine.exe` and movie `voice/reference.wav`.
 - Character reference locking and storyboard sequence QA (e18): brief characters accept optional
   `proportions`, `forbidden_anatomy` and `required_views`; `minimax_movies references <movie>`
   builds/validates `references/packages.json` (classified front/side/back/three_quarter/detail

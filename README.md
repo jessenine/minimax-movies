@@ -27,7 +27,8 @@ you:  "A tiny robot waters the last garden on Mars."
    shot, with QA (local DeepSeek 1214 → local Qwen4 → jix-omen vision) and bounded retries.
    Reference-to-video fails closed until Ref2VA weights are installed on mac-studio.
 5. **Sound** — MiniMax Music 3 music bed; mapped dialogue is synthesized to clean per-shot WAV
-   stems with local mac-studio `say` TTS when enabled.
+   stems with local mac-studio `say` TTS or a per-movie reference voice-clone profile
+   (`chatterbox-rs`) when enabled.
 6. **Cut** — ffmpeg assembles `movies/<slug>/final/<slug>.mp4` at the exact delivery aspect ratio
    (1280x720 for the default 16:9 request, letterboxed from the 32-grid 1280x704 render; native
    clip audio muted by default, `--native-audio` opts in); ffprobe proves duration/streams/frame
@@ -48,10 +49,11 @@ Epics e01–e11 are done and tagged `v0.2.0`:
 - **0.1.0 (e01–e08)** — interview, brief gate, source intake, deterministic plan, ComfyUI worker
   client + capability doctor, storyboard stills, H3 shots with vision QA/retries, Music 3 bed,
   ffmpeg assembly with ffprobe gate, status verb.
-- **Unreleased (e12–e18)** — long-form/continuity planning, native mac-studio H3 backend,
+- **Unreleased (e12–e19)** — long-form/continuity planning, native mac-studio H3 backend,
   semantic shot contracts, clean TTS dialogue stems + muted native audio + final-MP4 ASR timing
-  with expected-line grammar, exact 16:9 delivery framing, and character reference locking +
-  storyboard sequence QA (`references`, `storyboard --continuity-lock`).
+  with expected-line grammar, exact 16:9 delivery framing, character reference locking +
+  storyboard sequence QA (`references`, `storyboard --continuity-lock`), and per-movie
+  `chatterbox-rs` reference voice-clone profiles.
 - **0.2.0 (e09–e11)** — structured H3 prompt grammar, `res_multistep` 20-step default (+ optional
   8-step turbo LoRA), native H3 clip audio captured (muted by default in cuts from e16), benchmark harness
   (`bench specs/benchmarks/h3-mini` + `bench-rubric-v1`), read-only MCP stdio server

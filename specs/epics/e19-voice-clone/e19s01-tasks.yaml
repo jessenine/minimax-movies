@@ -1,0 +1,17 @@
+story: e19s01
+story_id: e19s01
+epic: e19
+title: Chatterbox voice-clone provider, profile selection and dialogue provenance
+status: passing
+spec: e19s01-voice-clone.md
+tasks:
+  - id: t01
+    title: Chatterbox configuration/profile selection and clone synthesis with atomic WAV validation
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_tts.py
+  - id: t02
+    title: run_dialogue profile lookup and voice-clone provenance in shot.json/manifest
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_tts.py
