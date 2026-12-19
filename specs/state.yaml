@@ -62,14 +62,15 @@ workspace_facts:
 next_step:
   id: lady-elaine-reference-qa-iteration
   action: >-
-    e21 reference-driven production features are implemented, live-tested, and re-verified after
-    the user-approved mouth-articulation/blinking update (motion.py wording fix merged as PR #4,
-    commit 8e838e7). The latest Lady Elaine cut (sha256 6c82b9c10047...) was re-shot from the
-    approved still with mouth articulation and blinking allowed, assembled with the vintage preset,
-    and passed motion QA (14 checks), voice QA, ASR and exact delivery framing. Live reference QA
-    still fails (scores 1-4 across categories) and emotion QA still fails on the 4-6 s and 6-8 s
-    windows (creepiness arrives earlier than target). Next creative iteration must improve reference
-    likeness/vintage puppet construction and the emotional curve; that requires new visual/story
-    choices and storyboard approval before enabling all four render.qa_gates.
+    e21 reference-driven production is implemented and live-tested. A new storyboard still with
+    friendlier opening, visible boomerang/hands and stronger hand-built analog direction was
+    approved and rendered (storyboard render 3ee76f58...), then re-shot as s01-1234-d7759c03. On
+    this take motion QA (14 checks, local-qwen4) and voice QA pass; reference QA still fails (scores:
+    facial_geometry=3, character_silhouette=4, material_appearance=4, costume_construction=5,
+    physical_movement=3, camera_characteristics=3, historical_production_style=2) and emotion QA
+    still fails windows 4-6s and 6-8s (deltas above 0.25). The cut was not reassembled because the
+    two extra gates did not pass. Next step requires a subjective decision: either accept the
+    motion+voice-gated cut, or approve another still/prompt iteration to improve puppet material,
+    face, boomerang/hand and emotional timing before enabling all four render.qa_gates.
   command: "python -m minimax_movies reference-qa movies/lady-elaine-spinning-museum"
   pass_criterion: reference QA and emotion QA reports pass when all four render.qa_gates are enabled
