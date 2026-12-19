@@ -134,6 +134,23 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--out", default=None, help="folder for report.json and report.md")
     bench.add_argument("--no-rubric", action="store_true", help="skip the VLM rubric judge")
 
+    for name, help_text in (
+        ("reference-qa", "compare rendered clip against original character/style references"),
+        ("motion-qa", "verify a rendered clip against its physical motion contract"),
+        ("emotion-qa", "verify observed emotional progression against the target curve"),
+    ):
+        qa_parser = sub.add_parser(name, help=help_text)
+        qa_parser.add_argument("movie_dir", help="movie folder containing plan.yaml, brief.yaml and shots/")
+        qa_parser.add_argument("--shot", default=None, help="shot id (default: first shot with a clip)")
+        if name == "reference-qa":
+            qa_parser.add_argument("--min-score", type=float, default=6.0, help="minimum category score 0-10")
+        if name == "emotion-qa":
+            qa_parser.add_argument("--tolerance", type=float, default=0.25, help="max cheerfulness/unease delta")
+
+    voice_qa = sub.add_parser("voice-qa", help="analyze dialogue performance, pronunciation and reference similarity")
+    voice_qa.add_argument("movie_dir", help="movie folder containing plan.yaml, brief.yaml and dialogue stem")
+    voice_qa.add_argument("--no-asr", action="store_true", help="skip ASR transcript/pronunciation check")
+
     return parser
 
 
@@ -576,6 +593,98 @@ def _status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _qa_shot_and_clip(movie_dir: str, shot_id: str | None):
+    import yaml
+
+    movie = Path(movie_dir)
+    plan_path = movie / "plan.yaml"
+    if not plan_path.is_file():
+        raise FileNotFoundError(f"plan.yaml not found in {movie}")
+    plan = yaml.safe_load(plan_path.read_text(encoding="utf-8"))
+    if not isinstance(plan, dict):
+        raise QaError("plan.yaml must be a mapping")
+    shots = [shot for shot in (plan.get("shots") or []) if isinstance(shot, dict)]
+    if shot_id is not None:
+        matches = [shot for shot in shots if str(shot.get("id")) == shot_id]
+        if not matches:
+            raise QaError(f"unknown shot {shot_id!r}")
+        shot = matches[0]
+    else:
+        shot = None
+        for candidate in shots:
+            clip = movie / "shots" / str(candidate.get("id")) / "clip.mp4"
+            if clip.is_file():
+                shot = candidate
+                break
+        if shot is None:
+            raise QaError(f"no rendered clip found under {movie / 'shots'}")
+    sid = str(shot.get("id"))
+    clip = movie / "shots" / sid / "clip.mp4"
+    if not clip.is_file() or clip.stat().st_size <= 0:
+        raise QaError(f"shot {sid}: clip missing or empty: {clip}")
+    return movie, plan, shot, clip
+
+
+def _reference_qa(args: argparse.Namespace) -> int:
+    from minimax_movies.qa.reference import run_reference_qa
+
+    movie, _plan, shot, clip = _qa_shot_and_clip(args.movie_dir, args.shot)
+    report = run_reference_qa(movie, shot, clip, min_score=args.min_score)
+    print(
+        f"reference-qa: shot {shot['id']} {report['status']} "
+        f"(backend={report['backend']}, scores={report['scores']}, "
+        f"discrepancies={len(report['discrepancies'])})"
+    )
+    return 0
+
+
+def _motion_qa(args: argparse.Namespace) -> int:
+    from minimax_movies.qa.motion import run_motion_qa
+
+    movie, _plan, shot, clip = _qa_shot_and_clip(args.movie_dir, args.shot)
+    report = run_motion_qa(movie, shot, clip)
+    print(
+        f"motion-qa: shot {shot['id']} {report['status']} "
+        f"(backend={report['backend']}, checks={len(report['checks'])})"
+    )
+    return 0
+
+
+def _emotion_qa(args: argparse.Namespace) -> int:
+    from minimax_movies.qa.emotion import run_emotion_qa
+
+    movie, plan, shot, clip = _qa_shot_and_clip(args.movie_dir, args.shot)
+    report = run_emotion_qa(movie, shot, clip, plan, tolerance=args.tolerance)
+    print(
+        f"emotion-qa: shot {shot['id']} {report['status']} "
+        f"(backend={report['backend']}, windows={len(report['observed_windows'])})"
+    )
+    return 0
+
+
+def _voice_qa(args: argparse.Namespace) -> int:
+    from minimax_movies.audio.voice_qa import run_voice_qa
+    from minimax_movies.comfy.workers import load_workers_config
+
+    cfg = None if args.no_asr else load_workers_config()
+    report = run_voice_qa(args.movie_dir, cfg)
+    pronunciation = report["pronunciation"]
+    print(
+        f"voice-qa: shot {report['shot']} {report['status']} "
+        f"(rate={report['dialogue']['speaking_rate_wpm']} wpm, "
+        f"pronunciation={pronunciation['status']})"
+    )
+    if pronunciation.get("review_required"):
+        print(
+            "voice-qa: pronunciation review recommended; alias matches: "
+            + ", ".join(
+                f"{m['expected']}->{m['heard']}" for m in pronunciation.get("alias_matches") or []
+            ),
+            file=sys.stderr,
+        )
+    return 0 if report["status"] == "passed" else 1
+
+
 def _viewer(args: argparse.Namespace) -> int:
     from minimax_movies.viewer.generate import build_viewer
 
@@ -647,6 +756,14 @@ def main(argv: list[str] | None = None) -> int:
             return _status(args)
         if args.command == "bench":
             return _bench(args)
+        if args.command == "reference-qa":
+            return _reference_qa(args)
+        if args.command == "motion-qa":
+            return _motion_qa(args)
+        if args.command == "emotion-qa":
+            return _emotion_qa(args)
+        if args.command == "voice-qa":
+            return _voice_qa(args)
         if args.command == "viewer":
             return _viewer(args)
         if args.command == "mcp":

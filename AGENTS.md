@@ -107,6 +107,10 @@ All commands run from the repo root. `python` on this box is 3.14; `ffmpeg`/`ffp
 | Music / dialogue | `python -m minimax_movies music movies/<slug>` |
 | Assemble cut | `python -m minimax_movies assemble movies/<slug>` |
 | Status | `python -m minimax_movies status movies/<slug>` |
+| Reference-vs-output QA | `python -m minimax_movies reference-qa movies/<slug>` |
+| Motion-contract QA | `python -m minimax_movies motion-qa movies/<slug>` |
+| Emotional-progression QA | `python -m minimax_movies emotion-qa movies/<slug>` |
+| Voice performance/pronunciation QA | `python -m minimax_movies voice-qa movies/<slug>` |
 | Benchmark suite | `python -m minimax_movies bench specs/benchmarks/h3-mini [--no-rubric]` |
 | Storyboard viewer | `python -m minimax_movies viewer movies/<slug>` |
 | MCP stdio server | `python -m minimax_movies mcp` (tools: movie_status, brief_check, plan_preview, benchmark_evaluate) |

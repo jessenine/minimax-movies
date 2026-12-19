@@ -5,6 +5,14 @@ All notable changes to `minimax-movies`. Dates are 2026.
 ## Unreleased
 
 ### Added
+- Reference-driven puppetry QA and finishing (e21): brief/plan `story.motion_contracts`
+  (physical character type, mouth/eye/expression/blink constraints, body/head/fabric motions,
+  ending motionless hold, region deformation/preserve rules) inject constraints into prompts;
+  `reference-qa`, `motion-qa`, `emotion-qa` and `voice-qa` CLIs add reference-vs-output visual
+  QA with timestamped evidence, motion-contract rejection, blind emotional-curve comparison, and
+  voice performance/pitch/reference-similarity/pronunciation alias review. `render.finishing`
+  applies deterministic detail/grade/chroma/noise/vignette/camera-push/freeze ffmpeg filters in
+  assembly, and `render.qa_gates` blocks cutting on missing/failed QA reports.
 - ASR lexicon aliases for trailing silent-e proper names (e20): `tools/vosk_transcribe.py` resolves
   out-of-vocabulary expected grammar words (e.g. `fairchilde`) to the Vosk model's lexicon form
   (`fairchild`) via `vosk_model_find_word` before building `KaldiRecognizer`; the ASR verifier

@@ -275,3 +275,20 @@ epics:
       job_size: 2
     stories:
       - e20s01
+  - id: e21
+    title: Reference-driven puppet motion QA, deterministic finishing and voice/emotion QA
+    file: epics/e21-reference-driven-production/epic.yaml
+    capsule_dir: epics/e21-reference-driven-production
+    wsjf: 9.2
+    wsjf_breakdown:
+      business_value: 10
+      time_criticality: 9
+      risk_reduction: 9
+      job_size: 8
+    stories:
+      - e21s01
+      - e21s02
+      - e21s03
+      - e21s04
+      - e21s05
+      - e21s06

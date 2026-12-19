@@ -1,0 +1,12 @@
+story: e21s05
+story_id: e21s05
+epic: e21
+title: Voice performance, pronunciation and reference-comparison QA
+status: passing
+spec: e21s05-voice-qa.md
+tasks:
+  - id: t01
+    title: Implement Voice performance, pronunciation and reference-comparison QA
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/audio/test_voice_qa.py

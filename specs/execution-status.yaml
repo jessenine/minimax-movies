@@ -162,6 +162,30 @@ stories:
     status: done
     epic: e20
     title: Vosk grammar lexicon fallback and trailing-e expected-token matching
+  e21s01:
+    status: done
+    epic: e21
+    title: Motion and region contracts in brief, plan, storyboard and H3 prompts
+  e21s02:
+    status: done
+    epic: e21
+    title: Reference-versus-output visual QA with timestamped discrepancy evidence
+  e21s03:
+    status: done
+    epic: e21
+    title: Motion-contract QA rejecting physical-constraint violations
+  e21s04:
+    status: done
+    epic: e21
+    title: Deterministic post camera push, freeze and vintage TV finishing presets
+  e21s05:
+    status: done
+    epic: e21
+    title: Voice performance, pronunciation and reference-comparison QA
+  e21s06:
+    status: done
+    epic: e21
+    title: Blind emotional-progression QA and assembly QA-gate enforcement
 development_status:
   e01s01: done
   e01s02: done
@@ -198,3 +222,9 @@ development_status:
   e18s02: done
   e19s01: done
   e20s01: done
+  e21s01: done
+  e21s02: done
+  e21s03: done
+  e21s04: done
+  e21s05: done
+  e21s06: done

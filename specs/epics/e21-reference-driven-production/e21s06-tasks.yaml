@@ -1,0 +1,12 @@
+story: e21s06
+story_id: e21s06
+epic: e21
+title: Blind emotional-progression QA and assembly QA-gate enforcement
+status: passing
+spec: e21s06-emotion-qa-gates.md
+tasks:
+  - id: t01
+    title: Implement Blind emotional-progression QA and assembly QA-gate enforcement
+    status: passing
+    risk: P1
+    verify: python -m pytest tests/qa/test_reference_motion_emotion.py -k emotion

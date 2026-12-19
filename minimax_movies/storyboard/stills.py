@@ -30,6 +30,7 @@ from minimax_movies.comfy.client import ComfyClient
 from minimax_movies.comfy.router import queue_depth, route_for_config
 from minimax_movies.comfy.workers import WorkersConfig
 from minimax_movies.errors import CapabilityError, CharacterLockError, QaError, StoryboardError, WorkerError
+from minimax_movies.motion import motion_contract_clause, validate_motion_contract
 from minimax_movies.plan.compiler import PlanError
 
 NEGATIVE_PROMPT = (
@@ -102,6 +103,11 @@ def build_still_prompt(shot: dict, brief: dict) -> tuple[str, str]:
         parts.append("Character anchors: " + "; ".join(anchor_clauses))
     if proportion_clauses:
         parts.append("Character proportions: " + "; ".join(proportion_clauses))
+    motion_contract = shot.get("motion_contract")
+    if isinstance(motion_contract, dict):
+        clause = motion_contract_clause(validate_motion_contract(motion_contract, shot_id))
+        if clause:
+            parts.append(clause)
     positive = ". ".join(part.rstrip(".") for part in parts if part.strip()) + "."
     negative = NEGATIVE_PROMPT
     if forbidden_terms:
