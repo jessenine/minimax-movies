@@ -87,6 +87,13 @@ next_step:
     absent from the reference and hurting silhouette/movement, and continuous digital zoom versus
     static physical camera. The cut was not reassembled. Next step requires a subjective decision:
     keep the boomerang/story as designed and accept the reference gap, or approve a new still/prop/
-    motion iteration targeting the reference QA evidence.
+    motion iteration targeting the reference QA evidence. Following the decision to iterate, two
+    new storyboard candidates were generated from character references with a three-quarter profile,
+    empty/open-palm hands option (render 4dbd5ad4-1eef-4cf8-97ac-ffbc355da192, saved as
+    storyboard/candidates/s01-empty-hands.png) and boomerang option (render
+    d0378046-6a7c-4ec2-9992-33b7a74184ad, current storyboard/s01.png, saved as
+    storyboard/candidates/s01-boomerang.png); matching brief backups are in storyboard/candidates/.
+    Both await user storyboard approval before any re-shoot; original source manifest order/roles
+    were restored.
   command: "python -m minimax_movies reference-qa movies/lady-elaine-spinning-museum"
   pass_criterion: reference QA and emotion QA reports pass when all four render.qa_gates are enabled
