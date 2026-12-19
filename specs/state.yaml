@@ -75,11 +75,18 @@ next_step:
     character_silhouette=3, material_appearance=2, costume_construction=4, physical_movement=2,
     camera_characteristics=3, historical_production_style=2) and finished-preview emotion QA still
     failed windows 4-6s and 6-8s, proving the vintage preset cannot repair geometry/performance.
-    A new storyboard still was then generated targeting SORT's construction notes (plain desk,
-    thin curved boomerang with visible fingers, rougher matte puppet face, chunky knit, layered lace,
-    unsmiling ending), latest render 9690128e-4c0e-4794-97f6-7847f6169c2c; it is awaiting user
-    storyboard approval before any re-shoot. Original source manifest order/roles were restored.
-    Next step requires a subjective decision: approve this still and re-shoot, or reject/iterate
-    the still again.
+    A new storyboard still was generated targeting SORT's construction notes (plain desk, thin
+    curved boomerang with visible fingers, rougher matte puppet face, chunky knit, layered lace,
+    unsmiling ending), approved by the user (render 9690128e-4c0e-4794-97f6-7847f6169c2c), and
+    re-shot as s01-1234-d517cdac. On this take emotion QA PASSED (4 windows within 0.25 tolerance),
+    motion QA passed (14 checks), and voice QA passed; reference QA still FAILED (facial_geometry=4,
+    character_silhouette=4, material_appearance=3, physical_movement=3, camera_characteristics=4,
+    historical_production_style=3; costume_construction passed at 6). QA evidence flags human-like
+    wrinkled skin/fuller curly hair/rounder nose versus sculpted caricature face and long pointed
+    nose, smooth CGI surfaces versus physical puppet materials, the added orange prop/boomerang
+    absent from the reference and hurting silhouette/movement, and continuous digital zoom versus
+    static physical camera. The cut was not reassembled. Next step requires a subjective decision:
+    keep the boomerang/story as designed and accept the reference gap, or approve a new still/prop/
+    motion iteration targeting the reference QA evidence.
   command: "python -m minimax_movies reference-qa movies/lady-elaine-spinning-museum"
   pass_criterion: reference QA and emotion QA reports pass when all four render.qa_gates are enabled
