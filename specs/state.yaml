@@ -69,8 +69,17 @@ next_step:
     facial_geometry=3, character_silhouette=4, material_appearance=4, costume_construction=5,
     physical_movement=3, camera_characteristics=3, historical_production_style=2) and emotion QA
     still fails windows 4-6s and 6-8s (deltas above 0.25). The cut was not reassembled because the
-    two extra gates did not pass. Next step requires a subjective decision: either accept the
-    motion+voice-gated cut, or approve another still/prompt iteration to improve puppet material,
-    face, boomerang/hand and emotional timing before enabling all four render.qa_gates.
+    two extra gates did not pass. Following SORT's recommendation B, a diagnostic finishing preview
+    of the raw take was made under .cache/lady-elaine-finish-preview/ and separately scored without
+    overwriting raw reports: finished-preview reference QA still failed (facial_geometry=3,
+    character_silhouette=3, material_appearance=2, costume_construction=4, physical_movement=2,
+    camera_characteristics=3, historical_production_style=2) and finished-preview emotion QA still
+    failed windows 4-6s and 6-8s, proving the vintage preset cannot repair geometry/performance.
+    A new storyboard still was then generated targeting SORT's construction notes (plain desk,
+    thin curved boomerang with visible fingers, rougher matte puppet face, chunky knit, layered lace,
+    unsmiling ending), latest render 9690128e-4c0e-4794-97f6-7847f6169c2c; it is awaiting user
+    storyboard approval before any re-shoot. Original source manifest order/roles were restored.
+    Next step requires a subjective decision: approve this still and re-shoot, or reject/iterate
+    the still again.
   command: "python -m minimax_movies reference-qa movies/lady-elaine-spinning-museum"
   pass_criterion: reference QA and emotion QA reports pass when all four render.qa_gates are enabled
