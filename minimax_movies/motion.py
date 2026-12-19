@@ -183,15 +183,18 @@ def motion_contract_clause(contract: dict[str, Any]) -> str:
         for key in sorted(constraints):
             value = constraints[key]
             negative = {
-                "mouth_articulation": "the mouth never opens and never moves",
-                "independent_eye_movement": "the eyes never move independently",
-                "facial_expression_changes": "the painted facial expression never changes",
-                "blinking": "the eyes never blink",
+                "mouth_articulation": "the mouth is a rigid painted closed-lip surface",
+                "independent_eye_movement": "the eyes are fixed painted eyes",
+                "facial_expression_changes": "the facial expression is painted and static",
+                "blinking": "the eyes remain fixed and open",
             }
             positive = {
                 "whole_body_pivot": "whole-body pivot is allowed",
                 "head_rotation": "rigid head rotation is allowed",
                 "soft_fabric_deformation": "soft fabric deformation is allowed",
+                "mouth_articulation": "the puppet mouth opens and moves while speaking",
+                "blinking": "the puppet eyes may blink",
+                "facial_expression_changes": "the painted face may shift subtly as the mouth moves",
             }
             if value is False and key in negative:
                 phrases.append(negative[key])
